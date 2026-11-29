@@ -196,10 +196,13 @@ export default function CalendarPage() {
           <div className="flex items-center justify-between mb-3">
             <button
               onClick={() => shiftMonth(-1)}
-              className="w-11 h-11 rounded-full hover:bg-hover transition-colors text-secondary text-2xl leading-none"
+              className="flex items-center justify-center w-11 h-11 rounded-full hover:bg-hover transition-colors text-secondary"
               aria-label="החודש הקודם"
             >
-              ›
+              {/* Drawn, not typed: typed arrows get flipped in right-to-left text */}
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
             </button>
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-semibold">
@@ -216,10 +219,12 @@ export default function CalendarPage() {
             </div>
             <button
               onClick={() => shiftMonth(1)}
-              className="w-11 h-11 rounded-full hover:bg-hover transition-colors text-secondary text-2xl leading-none"
+              className="flex items-center justify-center w-11 h-11 rounded-full hover:bg-hover transition-colors text-secondary"
               aria-label="החודש הבא"
             >
-              ‹
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
             </button>
           </div>
 
