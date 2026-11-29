@@ -12,6 +12,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useDashboardRefresh } from "@/app/contexts/DashboardRefreshContext";
 import { clientUpload, isAllowedFile } from "@/lib/upload";
+import TodayCard from "@/app/components/TodayCard";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -20,7 +21,34 @@ interface Message {
   content: string;
   actions?: { tool: string; input: unknown; result: unknown }[];
   imageCount?: number;
+  /** The user took back what this message added */
+  undone?: boolean;
   timestamp: Date;
+}
+
+// Chat tools that add rows, and where each new row's id sits in the result.
+// Only additions can be undone: undoing is deleting what was just added.
+const UNDOABLE: Record<string, { entity: string; key: string }> = {
+  create_reminder: { entity: "reminders", key: "reminder" },
+  add_shopping_items: { entity: "shopping", key: "items" },
+  create_task: { entity: "tasks", key: "task" },
+  add_medication: { entity: "medications", key: "medication" },
+  create_event: { entity: "events", key: "event" }, // last: its reminders go first
+};
+
+function undoTargets(actions: Message["actions"]): { entity: string; id: string }[] {
+  const targets: { entity: string; id: string }[] = [];
+  for (const [tool, { entity, key }] of Object.entries(UNDOABLE)) {
+    for (const action of actions ?? []) {
+      if (action.tool !== tool) continue;
+      const value = (action.result as Record<string, unknown> | null)?.[key];
+      for (const row of Array.isArray(value) ? value : [value]) {
+        const id = (row as { id?: unknown } | null)?.id;
+        if (typeof id === "string") targets.push({ entity, id });
+      }
+    }
+  }
+  return targets;
 }
 
 interface PendingFile {
@@ -87,6 +115,35 @@ const ChatPanel = forwardRef<
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messageCountRef = useRef(0);
   const { triggerRefresh } = useDashboardRefresh();
+  const [undoing, setUndoing] = useState<number | null>(null);
+
+  /** Deletes everything the message at this index added */
+  const undoMessage = async (index: number) => {
+    const targets = undoTargets(messages[index]?.actions);
+    if (targets.length === 0 || undoing !== null) return;
+    setUndoing(index);
+    let failed = false;
+    for (const t of targets) {
+      try {
+        const res = await fetch(`/api/crud/${t.entity}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: t.id }),
+        });
+        // 404 means it is already gone, which is what we want
+        if (!res.ok && res.status !== 404) failed = true;
+      } catch {
+        failed = true;
+      }
+    }
+    setUndoing(null);
+    if (failed) {
+      alert("לא הצלחנו לבטל הכול. כדאי לבדוק בדשבורד.");
+    } else {
+      setMessages((prev) => prev.map((m, i) => (i === index ? { ...m, undone: true } : m)));
+    }
+    triggerRefresh();
+  };
 
   useEffect(() => {
     const loaded = loadMessages();
@@ -229,7 +286,9 @@ const ChatPanel = forwardRef<
             .join("\n");
           return {
             role: m.role,
-            content: `${m.content}\n\n[פעולות שבוצעו:\n${actionsSummary}]`,
+            content: `${m.content}\n\n[פעולות שבוצעו:\n${actionsSummary}]${
+              m.undone ? "\n[המשתמשת ביטלה את מה שנוסף כאן, הפריטים האלה נמחקו]" : ""
+            }`,
           };
         }
         return { role: m.role, content: m.content };
@@ -311,7 +370,8 @@ const ChatPanel = forwardRef<
         <div className="max-w-2xl mx-auto space-y-3">
           {/* Empty state */}
           {messages.length === 0 && !loading && (
-            <div className="flex flex-col items-center justify-center mt-16 sm:mt-24 animate-empty-fade">
+            <div className="flex flex-col items-center justify-center mt-4 sm:mt-10 animate-empty-fade">
+              <TodayCard />
               <h2 className="text-2xl sm:text-3xl font-light text-primary mb-2">
                 שלום, מה נעשה היום?
               </h2>
@@ -401,6 +461,20 @@ const ChatPanel = forwardRef<
                       {msg.actions.length}{" "}
                       {msg.actions.length === 1 ? "פעולה" : "פעולות"} בוצעו
                     </span>
+                    {msg.undone ? (
+                      <span className="mr-auto text-xs text-muted">בוטל</span>
+                    ) : (
+                      undoTargets(msg.actions).length > 0 && (
+                        <button
+                          onClick={() => undoMessage(i)}
+                          disabled={undoing !== null}
+                          className="mr-auto text-xs font-medium text-link hover:text-link-hover underline
+                                     px-2 py-1 -my-1 rounded disabled:opacity-50"
+                        >
+                          {undoing === i ? "מבטל..." : "ביטול"}
+                        </button>
+                      )
+                    )}
                   </div>
                 )}
 

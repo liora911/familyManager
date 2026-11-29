@@ -113,6 +113,19 @@ function PlusIcon({ className }: { className?: string }) {
   );
 }
 
+function GridIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path d="M3 4.5A1.5 1.5 0 014.5 3h3A1.5 1.5 0 019 4.5v3A1.5 1.5 0 017.5 9h-3A1.5 1.5 0 013 7.5v-3zM11 4.5A1.5 1.5 0 0112.5 3h3A1.5 1.5 0 0117 4.5v3A1.5 1.5 0 0115.5 9h-3A1.5 1.5 0 0111 7.5v-3zM3 12.5A1.5 1.5 0 014.5 11h3A1.5 1.5 0 019 12.5v3A1.5 1.5 0 017.5 17h-3A1.5 1.5 0 013 15.5v-3zM11 12.5a1.5 1.5 0 011.5-1.5h3a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5h-3a1.5 1.5 0 01-1.5-1.5v-3z" />
+    </svg>
+  );
+}
+
+/** Keeps page content clear of the phone bottom bar; put it at the end of the page */
+export function BottomNavSpacer() {
+  return <div className="sm:hidden flex-shrink-0 h-[calc(3.5rem+env(safe-area-inset-bottom))]" aria-hidden="true" />;
+}
+
 // ── Header ───────────────────────────────────────────────────────────
 //
 // Shared top bar for every signed-in page. On the home page the callbacks
@@ -241,6 +254,14 @@ export default function UnifiedHeader({
     { label: "יציאה", icon: <LogoutIcon className={iconSize} />, onClick: handleLogout, danger: true },
   ];
 
+  const barIcon = "w-6 h-6";
+  const bottomItems = [
+    { label: "צ׳אט", icon: <ChatIcon className={barIcon} />, onClick: goChat, current: active === "chat" && !isPanelOpen },
+    { label: "יומן", icon: <CalendarIcon className={barIcon} />, onClick: () => router.push("/calendar"), current: active === "calendar" },
+    { label: "דשבורד", icon: <ClipboardIcon className={barIcon} />, onClick: toggleDashboard, current: isPanelOpen },
+    { label: "עוד", icon: <GridIcon className={barIcon} />, onClick: () => setMenuOpen(true), current: false },
+  ];
+
   return (
     <header className="flex-shrink-0 border-b border-border bg-card px-3 sm:px-6 py-3" dir="rtl">
       <div className="flex items-center justify-between gap-2">
@@ -265,19 +286,38 @@ export default function UnifiedHeader({
 
         {/* Actions */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
+          {/* Phones use the bottom bar's "עוד" instead */}
           <button
             onClick={() => setMenuOpen(true)}
-            className="p-2.5 rounded-full text-muted hover:text-primary hover:bg-hover transition-colors"
+            className="hidden sm:block p-2.5 rounded-full text-muted hover:text-primary hover:bg-hover transition-colors"
             aria-label="תפריט"
             aria-expanded={menuOpen}
             aria-haspopup="dialog"
           >
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M3 4.5A1.5 1.5 0 014.5 3h3A1.5 1.5 0 019 4.5v3A1.5 1.5 0 017.5 9h-3A1.5 1.5 0 013 7.5v-3zM11 4.5A1.5 1.5 0 0112.5 3h3A1.5 1.5 0 0117 4.5v3A1.5 1.5 0 0115.5 9h-3A1.5 1.5 0 0111 7.5v-3zM3 12.5A1.5 1.5 0 014.5 11h3A1.5 1.5 0 019 12.5v3A1.5 1.5 0 017.5 17h-3A1.5 1.5 0 013 15.5v-3zM11 12.5a1.5 1.5 0 011.5-1.5h3a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5h-3a1.5 1.5 0 01-1.5-1.5v-3z" />
-            </svg>
+            <GridIcon className="w-5 h-5" />
           </button>
         </div>
       </div>
+
+      {/* ── Phone: bottom bar within thumb reach ── */}
+      <nav
+        aria-label="ניווט ראשי"
+        className="sm:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 bg-card border-t border-border
+                   pb-[env(safe-area-inset-bottom)]"
+      >
+        {bottomItems.map((item) => (
+          <button
+            key={item.label}
+            onClick={item.onClick}
+            aria-current={item.current ? "page" : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 h-14 text-[11px] font-medium transition-colors
+              ${item.current ? "text-link" : "text-muted active:text-primary"}`}
+          >
+            {item.icon}
+            {item.label}
+          </button>
+        ))}
+      </nav>
 
       {menuOpen &&
         createPortal(

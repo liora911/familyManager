@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { DashboardRefreshProvider } from "@/app/contexts/DashboardRefreshContext";
-import UnifiedHeader from "@/app/components/UnifiedHeader";
+import UnifiedHeader, { BottomNavSpacer } from "@/app/components/UnifiedHeader";
 import ChatPanel, { type ChatPanelHandle } from "@/app/components/ChatPanel";
 import DashboardPanel from "@/app/components/DashboardPanel";
 import DashboardDrawer from "@/app/components/DashboardDrawer";
@@ -197,12 +197,24 @@ function Home() {
                 >
                   {isPanelOpen ? (
                     <div
-                      className="h-full"
+                      className="h-full flex flex-col"
                       style={{
                         width: isPanelExpanded ? PANEL_WIDTH_EXPANDED : PANEL_WIDTH,
                       }}
                     >
-                      <DashboardPanel requestedTab={requestedTab} />
+                      <div className="flex-shrink-0 flex items-center justify-between bg-card border-b border-border pr-4 pl-2 py-1.5">
+                        <h2 className="text-sm font-medium text-secondary">דשבורד ניהול</h2>
+                        <button
+                          onClick={handleTogglePanel}
+                          className="flex items-center gap-1 text-xs text-secondary hover:text-primary hover:bg-hover
+                                     px-3 py-2 rounded-lg transition-colors"
+                          aria-label="סגירת הדשבורד"
+                        >
+                          <span className="text-base leading-none" aria-hidden="true">✕</span>
+                          סגירה
+                        </button>
+                      </div>
+                      <DashboardPanel className="flex-1 min-h-0" requestedTab={requestedTab} />
                     </div>
                   ) : (
                     /* Collapsed icon sidebar */
@@ -239,6 +251,7 @@ function Home() {
           )}
         </>
       )}
+      <BottomNavSpacer />
     </div>
   );
 }

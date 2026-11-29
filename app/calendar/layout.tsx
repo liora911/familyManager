@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import UnifiedHeader from "@/app/components/UnifiedHeader";
+import UnifiedHeader, { BottomNavSpacer } from "@/app/components/UnifiedHeader";
 
 function getUser(): string {
   const match = document.cookie.match(/home-manager-user=(\w+)/);
@@ -22,6 +22,7 @@ export default function CalendarLayout({ children }: { children: React.ReactNode
         <UnifiedHeader user={user} active="calendar" />
       </div>
       {children}
+      <BottomNavSpacer />
     </>
   );
 }

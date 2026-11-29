@@ -381,8 +381,9 @@ export default function DashboardPanel({
   return (
     <div className={`flex flex-col h-full ${className || ""}`}>
       {/* Tabs */}
-      <div className="bg-card border-b border-border px-2 overflow-x-auto flex-shrink-0">
-        <div className="flex gap-0.5" role="tablist">
+      {/* All tabs show at once, three per row, so none hides behind a sideways scroll */}
+      <div className="bg-card border-b border-border p-2 flex-shrink-0">
+        <div className="grid grid-cols-3 gap-1.5" role="tablist">
           {tabs.map((tab) => {
             const count = tabCount(tab.key);
             const isActive = activeTab === tab.key;
@@ -393,14 +394,14 @@ export default function DashboardPanel({
                 aria-selected={isActive}
                 aria-label={tab.label}
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-1 px-2.5 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 transition-colors ${
+                className={`flex items-center justify-center gap-1 min-w-0 px-2 py-2.5 text-xs font-medium rounded-xl border transition-colors ${
                   isActive
-                    ? "border-blue-500 text-link"
-                    : "border-transparent text-secondary hover:text-primary"
+                    ? "border-blue-500 bg-badge-blue-bg text-link"
+                    : "border-border bg-surface text-secondary hover:text-primary hover:bg-hover"
                 }`}
               >
                 <span aria-hidden="true">{tab.icon}</span>
-                <span className="hidden sm:inline">{tab.label}</span>
+                <span className="truncate">{tab.label}</span>
                 {count > 0 && (
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded-full ${

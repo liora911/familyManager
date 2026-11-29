@@ -412,7 +412,7 @@ export default function CalendarPage() {
       {/* Add button, always within thumb reach on phones and tablets */}
       <button
         onClick={() => setModal({})}
-        className="lg:hidden fixed bottom-5 left-5 z-30 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white
+        className="lg:hidden fixed bottom-20 sm:bottom-5 left-5 z-30 flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white
                    font-medium pl-5 pr-4 py-3.5 rounded-full shadow-lg transition-colors mb-[env(safe-area-inset-bottom)]"
         aria-label="הוספה ליומן"
       >
