@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import EventsCalendar from "@/app/components/EventsCalendar";
 import { Card, ActionButtons, Tag, StatusBadge, Empty } from "@/app/components/DashboardCards";
 import ClockFooter from "@/app/components/ClockFooter";
+import ShoppingMode from "@/app/components/ShoppingMode";
 import FormModal, { tabs, crudRequest, FORM_FIELDS, type TabKey } from "@/app/components/FormModal";
 import { useDashboardRefresh } from "@/app/contexts/DashboardRefreshContext";
 
@@ -232,6 +233,7 @@ export default function DashboardPanel({
   const [eventsView, setEventsView] = useState<"list" | "calendar">("list");
   const [showExpired, setShowExpired] = useState(false);
   const [showPurchased, setShowPurchased] = useState(false);
+  const [shoppingMode, setShoppingMode] = useState(false);
   // Key id → its real value, for keys the user chose to show
   const [revealedKeys, setRevealedKeys] = useState<Map<string, string>>(new Map());
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -568,6 +570,22 @@ export default function DashboardPanel({
 
               return (
                 <div className="space-y-3">
+                  {open.length > 0 && (
+                    <button
+                      onClick={() => setShoppingMode(true)}
+                      className="w-full flex items-center justify-center gap-2 bg-badge-blue-bg text-link border border-blue-500/40
+                                 hover:bg-hover text-sm font-medium px-4 py-3 rounded-xl transition-colors"
+                    >
+                      🛒 מצב קניות: רשימה גדולה לסופר
+                    </button>
+                  )}
+                  {shoppingMode && (
+                    <ShoppingMode
+                      items={data.shopping}
+                      onChanged={refresh}
+                      onClose={() => setShoppingMode(false)}
+                    />
+                  )}
                   {open.length === 0 && (
                     <Empty text={bought.length > 0 ? "הכל נקנה 🎉" : "רשימת הקניות ריקה 🎉"} />
                   )}

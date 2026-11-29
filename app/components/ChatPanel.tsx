@@ -198,6 +198,70 @@ const ChatPanel = forwardRef<
     });
   };
 
+  // ── Voice input ───────────────────────────────────────────────────
+  // Uses the browser's own speech recognition (Hebrew). The words land in the
+  // text box, not sent, so they can be fixed first. The button is hidden
+  // where the browser has no speech recognition.
+
+  const [canDictate, setCanDictate] = useState(false);
+  const [listening, setListening] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const recognitionRef = useRef<any>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as any;
+    setCanDictate(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
+    return () => recognitionRef.current?.abort();
+  }, []);
+
+  const toggleDictation = () => {
+    if (listening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as any;
+    const Recognition = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Recognition) return;
+
+    const recognition = new Recognition();
+    recognition.lang = "he-IL";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    // Spoken words are added after whatever is already typed
+    const before = input.trim() ? `${input.trim()} ` : "";
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    recognition.onresult = (event: any) => {
+      let spoken = "";
+      for (let i = 0; i < event.results.length; i++) spoken += event.results[i][0].transcript;
+      setInput(before + spoken);
+      requestAnimationFrame(adjustHeight);
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    recognition.onerror = (event: any) => {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        alert("המיקרופון חסום לאתר הזה. אפשר לאפשר אותו בהגדרות הדפדפן ולנסות שוב.");
+      } else if (event.error !== "no-speech" && event.error !== "aborted") {
+        alert("לא הצלחנו להקליט. נסו שוב.");
+      }
+    };
+    recognition.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setListening(true);
+    } catch {
+      recognitionRef.current = null;
+    }
+  };
+
   // ── Image handling ────────────────────────────────────────────────
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -600,13 +664,30 @@ const ChatPanel = forwardRef<
               value={input}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
-              placeholder="כתבו כל בקשה..."
+              placeholder={listening ? "מקשיב..." : "כתבו כל בקשה..."}
               rows={1}
               className="flex-1 bg-transparent text-primary placeholder-muted
                          resize-none text-sm leading-6
                          focus:outline-none
                          max-h-[120px] overflow-y-auto"
             />
+            {canDictate && (
+              <button
+                onClick={toggleDictation}
+                disabled={loading}
+                className={`flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full
+                           disabled:opacity-30 disabled:cursor-not-allowed transition-colors
+                           ${listening ? "bg-red-500 text-white animate-pulse" : "text-muted hover:text-primary"}`}
+                title={listening ? "עצירת ההקלטה" : "דיבור במקום הקלדה"}
+                aria-label={listening ? "עצירת ההקלטה" : "דיבור במקום הקלדה"}
+                aria-pressed={listening}
+              >
+                <svg className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
+                  <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
+                </svg>
+              </button>
+            )}
             <button
               onClick={() => handleSubmit()}
               disabled={!canSend || loading}
