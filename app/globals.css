@@ -61,9 +61,9 @@ button, a, [role="button"], label, select, summary {
 
 :root {
   color-scheme: light;
-  --color-surface: #f9fafb;
+  --color-surface: #f3f4f7;
   --color-card: #ffffff;
-  --color-input: #f9fafb;
+  --color-input: #f6f7f9;
   --color-tag: #f3f4f6;
   --color-hover: #e5e7eb;
   --color-text-primary: #18181b;
@@ -75,7 +75,7 @@ button, a, [role="button"], label, select, summary {
   --color-divider: #e5e7eb;
   --color-disabled-bg: #e5e7eb;
   --color-disabled-text: #9ca3af;
-  --color-shadow: rgba(0, 0, 0, 0.05);
+  --color-shadow: rgba(15, 23, 42, 0.08);
   --color-overlay: rgba(0, 0, 0, 0.4);
   /* Status badges – light */
   --color-badge-blue-bg: #dbeafe;
@@ -98,21 +98,21 @@ button, a, [role="button"], label, select, summary {
 
 :root.dark {
   color-scheme: dark;
-  --color-surface: #09090b;
-  --color-card: #18181b;
-  --color-input: #27272a;
-  --color-tag: #27272a;
-  --color-hover: #3f3f46;
+  --color-surface: #0d0e12;
+  --color-card: #17191f;
+  --color-input: #20232a;
+  --color-tag: #23262e;
+  --color-hover: #2d313a;
   --color-text-primary: #f4f4f5;
   --color-text-secondary: #a1a1aa;
   --color-text-muted: #71717a;
   --color-text-link: #60a5fa;
   --color-text-link-hover: #93bbfd;
-  --color-border: #27272a;
-  --color-divider: #3f3f46;
+  --color-border: #262931;
+  --color-divider: #343843;
   --color-disabled-bg: #27272a;
   --color-disabled-text: #52525b;
-  --color-shadow: rgba(0, 0, 0, 0.2);
+  --color-shadow: rgba(0, 0, 0, 0.45);
   --color-overlay: rgba(0, 0, 0, 0.6);
   /* Status badges – dark */
   --color-badge-blue-bg: rgba(30, 58, 138, 0.5);
@@ -135,6 +135,7 @@ button, a, [role="button"], label, select, summary {
 
 /* Register as Tailwind theme colors */
 @theme {
+  --font-sans: var(--font-heebo), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --color-surface: var(--color-surface);
   --color-card: var(--color-card);
   --color-input: var(--color-input);
@@ -325,4 +326,63 @@ body.pwa p.whitespace-pre-wrap,
 body.pwa .text-center {
   user-select: text;
   -webkit-user-select: text;
+}
+
+/* ── Surfaces: cards lift a little off the page ─────────── */
+
+@layer base {
+.bg-card.border {
+  box-shadow: 0 1px 2px var(--color-shadow), 0 4px 14px -6px var(--color-shadow);
+}
+
+}
+
+/* ── Motion: short and quiet ────────────────────────────── */
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tick-pop {
+  0%   { transform: scale(0.6); }
+  60%  { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+.animate-overlay-in { animation: overlay-in 0.18s ease-out both; }
+.animate-sheet-up   { animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-tick       { animation: tick-pop 0.25s ease-out both; }
+
+/* Cards and list rows arrive one after another */
+.stagger > * { animation: sheet-up 0.3s ease-out both; }
+.stagger > *:nth-child(2) { animation-delay: 40ms; }
+.stagger > *:nth-child(3) { animation-delay: 80ms; }
+.stagger > *:nth-child(4) { animation-delay: 120ms; }
+.stagger > *:nth-child(5) { animation-delay: 160ms; }
+.stagger > *:nth-child(n + 6) { animation-delay: 200ms; }
+
+/* Buttons give a little under the finger */
+@layer base {
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+}
+
+/* People who asked their device for less motion get none */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  button:not(:disabled):active {
+    transform: none;
+  }
 }

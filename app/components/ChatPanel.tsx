@@ -13,6 +13,7 @@ import remarkGfm from "remark-gfm";
 import { useDashboardRefresh } from "@/app/contexts/DashboardRefreshContext";
 import { clientUpload, isAllowedFile } from "@/lib/upload";
 import TodayCard from "@/app/components/TodayCard";
+import Icon, { ACCENT, type Accent, type IconName } from "@/app/components/Icon";
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -84,15 +85,15 @@ function saveMessages(msgs: Message[]) {
 // Tapping a chip drops its starter into the input (not sent) so the user
 // finishes the sentence. Keep starters short and ending where typing begins.
 
-const SUGGESTIONS: { icon: string; label: string; starter: string }[] = [
-  { icon: "⏰", label: "תזכורת", starter: "תזכיר לי מחר ב-" },
-  { icon: "🛒", label: "קניות", starter: "תוסיף לרשימת הקניות " },
-  { icon: "📅", label: "תור או אירוע", starter: "תקבע תור ל" },
-  { icon: "✅", label: "משימה", starter: "משימה חדשה: " },
-  { icon: "📋", label: "סיכום", starter: "מה יש לנו " },
-  { icon: "💊", label: "תרופה", starter: "תוסיף תרופה ל" },
-  { icon: "💰", label: "הוצאה", starter: "תרשום הוצאה של " },
-  { icon: "📓", label: "מחברת", starter: "תרשום במחברת: " },
+const SUGGESTIONS: { icon: IconName; accent: Accent; label: string; starter: string }[] = [
+  { icon: "alarm", accent: "purple", label: "תזכורת", starter: "תזכיר לי מחר ב-" },
+  { icon: "cart", accent: "green", label: "קניות", starter: "תוסיף לרשימת הקניות " },
+  { icon: "calendar", accent: "blue", label: "תור או אירוע", starter: "תקבע תור ל" },
+  { icon: "check", accent: "yellow", label: "משימה", starter: "משימה חדשה: " },
+  { icon: "list", accent: "neutral", label: "סיכום", starter: "מה יש לנו " },
+  { icon: "pill", accent: "red", label: "תרופה", starter: "תוסיף תרופה ל" },
+  { icon: "money", accent: "orange", label: "הוצאה", starter: "תרשום הוצאה של " },
+  { icon: "book", accent: "blue", label: "מחברת", starter: "תרשום במחברת: " },
 ];
 
 // ── Component ────────────────────────────────────────────────────────
@@ -454,7 +455,7 @@ const ChatPanel = forwardRef<
                                hover:bg-hover hover:text-primary hover:border-divider
                                active:scale-95 transition-all duration-200"
                   >
-                    <span aria-hidden="true">{s.icon}</span>
+                    <Icon name={s.icon} className={`w-4 h-4 ${ACCENT[s.accent].text}`} />
                     {s.label}
                   </button>
                 ))}

@@ -8,6 +8,7 @@ import DashboardPanel from "@/app/components/DashboardPanel";
 import DashboardDrawer from "@/app/components/DashboardDrawer";
 import InventoryView from "@/app/components/InventoryView";
 import { tabs, type TabKey } from "@/app/components/FormModal";
+import Icon, { ACCENT } from "@/app/components/Icon";
 
 function getUser(): string {
   const match = document.cookie.match(/home-manager-user=(\w+)/);
@@ -232,7 +233,9 @@ function Home() {
                           title={tab.label}
                           aria-label={tab.label}
                         >
-                          <span className="text-4xl leading-none" aria-hidden="true">{tab.icon}</span>
+                          <span className={`flex items-center justify-center w-12 h-12 rounded-2xl ${ACCENT[tab.accent].soft} ${ACCENT[tab.accent].text}`}>
+                            <Icon name={tab.icon} className="w-6 h-6" />
+                          </span>
                           <span className="text-sm font-medium">{tab.label}</span>
                         </button>
                       ))}

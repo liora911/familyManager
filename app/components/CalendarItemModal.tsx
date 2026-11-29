@@ -1,5 +1,6 @@
 "use client";
 
+import Icon, { ACCENT, type Accent, type IconName } from "@/app/components/Icon";
 import { useEffect, useMemo, useState } from "react";
 import { FAMILY_MEMBERS } from "@/app/components/FormModal";
 import { enablePush, getPushStatus, type PushStatus } from "@/lib/push";
@@ -38,13 +39,13 @@ export const NOTIFY_PRESETS: { minutes: number; label: string }[] = [
   { minutes: 10080, label: "שבוע לפני" },
 ];
 
-export const CALENDAR_CATEGORIES: { key: string; label: string; icon: string }[] = [
-  { key: "personal", label: "אישי", icon: "⭐" },
-  { key: "medical", label: "רפואי", icon: "🩺" },
-  { key: "school", label: "גן / בית ספר", icon: "🎒" },
-  { key: "household", label: "בית", icon: "🏠" },
-  { key: "social", label: "חברים ומשפחה", icon: "🎉" },
-  { key: "work", label: "עבודה", icon: "💼" },
+export const CALENDAR_CATEGORIES: { key: string; label: string; icon: IconName; accent: Accent }[] = [
+  { key: "personal", label: "אישי", icon: "star", accent: "blue" },
+  { key: "medical", label: "רפואי", icon: "medical", accent: "red" },
+  { key: "school", label: "גן / בית ספר", icon: "school", accent: "yellow" },
+  { key: "household", label: "בית", icon: "home", accent: "orange" },
+  { key: "social", label: "חברים ומשפחה", icon: "people", accent: "purple" },
+  { key: "work", label: "עבודה", icon: "work", accent: "neutral" },
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -302,14 +303,14 @@ export default function CalendarItemModal({
 
   return (
     <div
-      className="fixed inset-0 bg-overlay flex items-end sm:items-center justify-center z-50 sm:p-4"
+      className="fixed inset-0 bg-overlay flex items-end sm:items-center justify-center z-50 sm:p-4 animate-overlay-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={isEdit ? "עריכת פריט ביומן" : "הוספה ליומן"}
     >
       <div
-        className="bg-card w-full sm:max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-xl"
+        className="animate-sheet-up bg-card w-full sm:max-w-md max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl shadow-xl"
         dir="rtl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -336,7 +337,7 @@ export default function CalendarItemModal({
               onClick={() => setTab("what")}
               className={tabButton(tab === "what")}
             >
-              ✏️ מה ומתי
+              מה ומתי
             </button>
             <button
               type="button"
@@ -345,11 +346,11 @@ export default function CalendarItemModal({
               onClick={() => setTab("settings")}
               className={tabButton(tab === "settings")}
             >
-              ⚙️ הגדרות
+              הגדרות
               {notificationMissing ? (
                 <span className="w-2 h-2 rounded-full bg-red-500" aria-label="חסרה התראה" />
               ) : notificationCount > 0 ? (
-                <span className="text-xs text-badge-green-text">🔔 {notificationCount}</span>
+                <span className="inline-flex items-center gap-0.5 text-xs text-badge-green-text"><Icon name="bell" className="w-3.5 h-3.5" />{notificationCount}</span>
               ) : null}
             </button>
           </div>
@@ -432,7 +433,7 @@ export default function CalendarItemModal({
               {/* Notifications */}
               <div>
                 <span className={label}>
-                  🔔 מתי להתריע? {needsNotification && <span className="text-red-500">*</span>}
+                  מתי להתריע? {needsNotification && <span className="text-red-500">*</span>}
                 </span>
                 {!isFuture ? (
                   <p className="text-sm text-muted">הזמן של הפריט כבר עבר, אז לא תישלח התראה.</p>
@@ -501,7 +502,7 @@ export default function CalendarItemModal({
                       !isTodo ? "border-blue-500 bg-badge-blue-bg" : "border-divider hover:bg-hover"
                     }`}
                   >
-                    <span className="block text-sm font-medium text-primary">📅 אירוע</span>
+                    <span className="block text-sm font-medium text-primary">אירוע</span>
                     <span className="block text-xs text-secondary mt-0.5">משהו שקורה בזמן מסוים</span>
                   </button>
                   <button
@@ -512,7 +513,7 @@ export default function CalendarItemModal({
                       isTodo ? "border-blue-500 bg-badge-blue-bg" : "border-divider hover:bg-hover"
                     }`}
                   >
-                    <span className="block text-sm font-medium text-primary">✅ משימה</span>
+                    <span className="block text-sm font-medium text-primary">משימה</span>
                     <span className="block text-xs text-secondary mt-0.5">משהו לעשות ולסמן שבוצע</span>
                   </button>
                 </div>
@@ -545,7 +546,7 @@ export default function CalendarItemModal({
                       aria-pressed={category === c.key}
                       className={chip(category === c.key)}
                     >
-                      {c.icon} {c.label}
+                      <span className="inline-flex items-center gap-1.5"><Icon name={c.icon} className={`w-4 h-4 ${category === c.key ? "" : ACCENT[c.accent].text}`} />{c.label}</span>
                     </button>
                   ))}
                 </div>

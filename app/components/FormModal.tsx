@@ -12,12 +12,12 @@ import { clientUpload, isAllowedFile } from "@/lib/upload";
 // ── Shared constants ────────────────────────────────────────────────
 
 export const tabs = [
-  { key: "events", label: "אירועים", icon: "📅" },
-  { key: "shopping", label: "קניות", icon: "🛒" },
-  { key: "tasks", label: "משימות", icon: "✅" },
-  { key: "reminders", label: "תזכורות", icon: "🔔" },
-  { key: "medications", label: "תרופות", icon: "💊" },
-  { key: "keys", label: "מפתחות", icon: "🔑" },
+  { key: "events", label: "אירועים", icon: "calendar", accent: "blue" },
+  { key: "shopping", label: "קניות", icon: "cart", accent: "green" },
+  { key: "tasks", label: "משימות", icon: "check", accent: "yellow" },
+  { key: "reminders", label: "תזכורות", icon: "bell", accent: "purple" },
+  { key: "medications", label: "תרופות", icon: "pill", accent: "red" },
+  { key: "keys", label: "מפתחות", icon: "key", accent: "orange" },
 ] as const;
 
 export type TabKey = (typeof tabs)[number]["key"];

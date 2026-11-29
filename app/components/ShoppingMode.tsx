@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { crudRequest } from "@/app/components/FormModal";
+import Icon from "@/app/components/Icon";
 
 // Full-screen shopping list for use in the store: big rows, one tap to tick,
 // grouped by store. Ticked items drop to "בעגלה" and can be tapped back.
@@ -112,7 +113,7 @@ export default function ShoppingMode({
         <span
           aria-hidden="true"
           className={`flex items-center justify-center w-9 h-9 flex-shrink-0 rounded-full border-2 text-lg
-            ${done ? "bg-green-500 border-green-500 text-white" : "border-divider text-transparent"}`}
+            ${done ? "animate-tick bg-green-500 border-green-500 text-white" : "border-divider text-transparent"}`}
         >
           ✓
         </span>
@@ -132,11 +133,11 @@ export default function ShoppingMode({
       role="dialog"
       aria-modal="true"
       aria-label="מצב קניות"
-      className="fixed inset-0 z-[100] flex flex-col bg-surface text-primary"
+      className="animate-sheet-up fixed inset-0 z-[100] flex flex-col bg-surface text-primary"
     >
       <header className="flex-shrink-0 flex items-center justify-between gap-3 bg-card border-b border-border px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold">🛒 קניות</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><Icon name="cart" className="w-5 h-5 text-badge-green-text" />קניות</h2>
           <p className="text-sm text-secondary" aria-live="polite">
             {items.length === 0
               ? "הרשימה ריקה"
@@ -157,8 +158,8 @@ export default function ShoppingMode({
         <div className="max-w-xl mx-auto">
           {groups.map(([store, list]) => (
             <section key={store} aria-label={store}>
-              <h3 className="sticky top-0 z-10 bg-surface px-4 pt-4 pb-1.5 text-sm font-semibold text-link">
-                {store === NO_STORE ? store : `🏪 ${store}`} · {list.length}
+              <h3 className="sticky top-0 z-10 bg-surface px-4 pt-4 pb-1.5 text-sm font-semibold text-badge-green-text">
+                {store} · {list.length}
               </h3>
               <ul className="bg-card border-y border-border divide-y divide-divider">
                 {list.map((item) => row(item, false))}

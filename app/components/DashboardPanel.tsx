@@ -5,6 +5,7 @@ import EventsCalendar from "@/app/components/EventsCalendar";
 import { Card, ActionButtons, Tag, StatusBadge, Empty } from "@/app/components/DashboardCards";
 import ClockFooter from "@/app/components/ClockFooter";
 import ShoppingMode from "@/app/components/ShoppingMode";
+import Icon, { ACCENT } from "@/app/components/Icon";
 import FormModal, { tabs, crudRequest, FORM_FIELDS, type TabKey } from "@/app/components/FormModal";
 import { useDashboardRefresh } from "@/app/contexts/DashboardRefreshContext";
 
@@ -398,16 +399,16 @@ export default function DashboardPanel({
                 onClick={() => setActiveTab(tab.key)}
                 className={`flex items-center justify-center gap-1 min-w-0 px-2 py-2.5 text-xs font-medium rounded-xl border transition-colors ${
                   isActive
-                    ? "border-blue-500 bg-badge-blue-bg text-link"
+                    ? `${ACCENT[tab.accent].ring} ${ACCENT[tab.accent].soft} ${ACCENT[tab.accent].text}`
                     : "border-border bg-surface text-secondary hover:text-primary hover:bg-hover"
                 }`}
               >
-                <span aria-hidden="true">{tab.icon}</span>
+                <Icon name={tab.icon} className={`w-4 h-4 ${isActive ? "" : ACCENT[tab.accent].text}`} />
                 <span className="truncate">{tab.label}</span>
                 {count > 0 && (
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                      isActive ? "bg-badge-blue-bg text-badge-blue-text" : "bg-tag text-secondary"
+                      isActive ? "bg-card/60" : "bg-tag text-secondary"
                     }`}
                   >
                     {count}
@@ -573,10 +574,11 @@ export default function DashboardPanel({
                   {open.length > 0 && (
                     <button
                       onClick={() => setShoppingMode(true)}
-                      className="w-full flex items-center justify-center gap-2 bg-badge-blue-bg text-link border border-blue-500/40
+                      className="w-full flex items-center justify-center gap-2 bg-badge-green-bg text-badge-green-text border border-green-500/40
                                  hover:bg-hover text-sm font-medium px-4 py-3 rounded-xl transition-colors"
                     >
-                      🛒 מצב קניות: רשימה גדולה לסופר
+                      <Icon name="cart" />
+                      מצב קניות: רשימה גדולה לסופר
                     </button>
                   )}
                   {shoppingMode && (

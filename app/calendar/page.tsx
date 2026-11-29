@@ -8,13 +8,18 @@ import CalendarItemModal, {
   minutesBefore,
   type CalendarItem,
 } from "@/app/components/CalendarItemModal";
+import Icon, { ACCENT } from "@/app/components/Icon";
 
 // Calendar page: month grid on top, the selected day's items below
 // (side by side on wide screens). Every item carries its own notifications.
 
 const WEEK_DAYS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 
-const categoryIcon = (key: string) => CALENDAR_CATEGORIES.find((c) => c.key === key)?.icon ?? "📅";
+const categoryOf = (key: string) => CALENDAR_CATEGORIES.find((c) => c.key === key) ?? CALENDAR_CATEGORIES[0];
+
+/** Accent of a day entry: standalone notifications are purple, items follow their category */
+const entryAccent = (entry: { kind: string; item?: CalendarItem }) =>
+  ACCENT[entry.kind === "reminder" || !entry.item ? "purple" : categoryOf(entry.item.category).accent];
 
 const formatTime = (iso: string) =>
   new Date(iso).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
@@ -254,7 +259,7 @@ export default function CalendarPage() {
                       {list.slice(0, 3).map((it) => (
                         <span
                           key={it.id}
-                          className={`w-1.5 h-1.5 rounded-full ${it.done ? "bg-green-500" : "bg-blue-500"}`}
+                          className={`w-1.5 h-1.5 rounded-full ${it.done ? "bg-green-500" : entryAccent(it).dot}`}
                         />
                       ))}
                       {list.length > 3 && <span className="text-[9px] text-link">+{list.length - 3}</span>}
@@ -269,9 +274,9 @@ export default function CalendarPage() {
                         className={`truncate text-[11px] leading-tight rounded px-1 py-0.5 text-right
                           ${it.done
                             ? "bg-badge-green-bg text-badge-green-text line-through"
-                            : "bg-badge-blue-bg text-badge-blue-text"}`}
+                            : `${entryAccent(it).soft} ${entryAccent(it).text}`}`}
                       >
-                        {it.kind === "reminder" ? `🔔 ${it.title}` : it.title}
+                        {it.title}
                       </span>
                     ))}
                     {list.length > 2 && (
@@ -317,20 +322,22 @@ export default function CalendarPage() {
               onClick={() => setModal({})}
               className="w-full py-8 rounded-xl border border-dashed border-divider text-center hover:bg-hover transition-colors"
             >
-              <span className="block text-2xl mb-1">🗓️</span>
+              <Icon name="calendar" className="w-7 h-7 mx-auto mb-1 text-muted" />
               <span className="block text-sm text-secondary">אין כלום ביום הזה</span>
               <span className="block text-sm text-link mt-1">+ הוספה</span>
             </button>
           ) : (
-            <ul className="space-y-2">
+            <ul className="stagger space-y-2">
               {dayItems.map((entry) => {
                 if (entry.kind === "reminder") {
                   const { reminder } = entry;
                   const sent = reminder.status === "sent";
                   return (
                     <li key={entry.id} className="flex items-stretch gap-2 rounded-xl bg-surface border border-border">
-                      <span className="flex items-center justify-center w-12 flex-shrink-0 text-lg" aria-hidden="true">
-                        🔔
+                      <span className="flex items-center justify-center w-12 flex-shrink-0" aria-hidden="true">
+                        <span className={`flex items-center justify-center w-8 h-8 rounded-full ${ACCENT.purple.soft} ${ACCENT.purple.text}`}>
+                          <Icon name="bell" className="w-4 h-4" />
+                        </span>
                       </span>
                       <div className="flex-1 min-w-0 text-right py-2.5">
                         <span className="flex items-baseline gap-2">
@@ -341,7 +348,7 @@ export default function CalendarPage() {
                         </span>
                         <span className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5 text-xs text-secondary">
                           <span>{sent ? "ההתראה נשלחה" : "התראה"}</span>
-                          {reminder.is_recurring && <span>🔁 חוזרת</span>}
+                          {reminder.is_recurring && <span className="inline-flex items-center gap-1"><Icon name="repeat" className="w-3.5 h-3.5" />חוזרת</span>}
                         </span>
                       </div>
                       {!sent && (
@@ -371,14 +378,16 @@ export default function CalendarPage() {
                       >
                         <span
                           className={`flex items-center justify-center w-6 h-6 rounded-full border-2 text-xs
-                            ${done ? "bg-green-500 border-green-500 text-white" : "border-divider text-transparent"}`}
+                            ${done ? "animate-tick bg-green-500 border-green-500 text-white" : "border-divider text-transparent"}`}
                         >
                           ✓
                         </span>
                       </button>
                     ) : (
-                      <span className="flex items-center justify-center w-12 flex-shrink-0 text-lg" aria-hidden="true">
-                        {categoryIcon(item.category)}
+                      <span className="flex items-center justify-center w-12 flex-shrink-0" aria-hidden="true">
+                        <span className={`flex items-center justify-center w-8 h-8 rounded-full ${ACCENT[categoryOf(item.category).accent].soft} ${ACCENT[categoryOf(item.category).accent].text}`}>
+                          <Icon name={categoryOf(item.category).icon} className="w-4 h-4" />
+                        </span>
                       </span>
                     )}
                     <button
@@ -393,9 +402,9 @@ export default function CalendarPage() {
                         </span>
                       </span>
                       <span className="flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5 text-xs text-secondary">
-                        {notify && <span>🔔 {notify}</span>}
-                        {item.member_name && <span>👤 {item.member_name}</span>}
-                        {item.location && <span>📍 {item.location}</span>}
+                        {notify && <span className="inline-flex items-center gap-1"><Icon name="bell" className="w-3.5 h-3.5" />{notify}</span>}
+                        {item.member_name && <span className="inline-flex items-center gap-1"><Icon name="user" className="w-3.5 h-3.5" />{item.member_name}</span>}
+                        {item.location && <span className="inline-flex items-center gap-1"><Icon name="pin" className="w-3.5 h-3.5" />{item.location}</span>}
                       </span>
                       {item.description && (
                         <span className="block text-xs text-muted mt-0.5 truncate">{item.description}</span>

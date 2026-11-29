@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Icon, { ACCENT, type Accent, type IconName } from "@/app/components/Icon";
 
 // "What is on today" for the home screen: today's events and notifications
 // in time order, then tasks that are due. Stays out of the way when the
@@ -15,7 +16,8 @@ interface TodayData {
 
 interface Row {
   id: string;
-  icon: string;
+  icon: IconName;
+  accent: Accent;
   time: string | null;
   title: string;
   note?: string;
@@ -54,7 +56,8 @@ export default function TodayCard() {
     ? [
         ...data.events.map((e) => ({
           id: `e-${e.id}`,
-          icon: e.status === "completed" ? "✅" : "📅",
+          icon: (e.status === "completed" ? "check" : "calendar") as IconName,
+          accent: (e.status === "completed" ? "green" : "blue") as Accent,
           time: formatTime(e.event_date),
           title: e.title,
           note: e.location || undefined,
@@ -63,7 +66,8 @@ export default function TodayCard() {
         })),
         ...data.reminders.map((r) => ({
           id: `r-${r.id}`,
-          icon: "🔔",
+          icon: "bell" as IconName,
+          accent: "purple" as Accent,
           time: formatTime(r.remind_at),
           title: r.message,
           faded: r.status === "sent",
@@ -74,7 +78,8 @@ export default function TodayCard() {
   const tasks: Row[] = data
     ? data.tasks.map((t) => ({
         id: `t-${t.id}`,
-        icon: "☑️",
+        icon: "check" as IconName,
+        accent: "yellow" as Accent,
         time: null,
         title: t.title,
         note: t.overdue ? "באיחור" : "להיום",
@@ -107,10 +112,10 @@ export default function TodayCard() {
       ) : rows.length === 0 ? (
         <p className="text-sm text-secondary py-2">אין כלום להיום 🎉</p>
       ) : (
-        <ul className="divide-y divide-divider">
+        <ul className="stagger divide-y divide-divider">
           {shown.map((row) => (
             <li key={row.id} className={`flex items-baseline gap-2 py-2 ${row.faded ? "opacity-50" : ""}`}>
-              <span aria-hidden="true" className="flex-shrink-0">{row.icon}</span>
+              <Icon name={row.icon} className={`w-4 h-4 self-center ${ACCENT[row.accent].text}`} />
               {row.time && (
                 <span className="text-sm font-semibold text-link flex-shrink-0 tabular-nums">{row.time}</span>
               )}

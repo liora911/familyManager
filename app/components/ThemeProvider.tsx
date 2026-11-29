@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 type Theme = "light" | "dark";
 
 const THEME_COLORS: Record<Theme, string> = {
-  dark: "#09090b",
+  dark: "#0d0e12",
   light: "#f9fafb",
 };
 

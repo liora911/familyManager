@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import Icon, { ACCENT, type Accent } from "@/app/components/Icon";
 import { useRouter } from "next/navigation";
 import HouseIcon from "@/app/components/HouseIcon";
 import { useTheme } from "@/app/components/ThemeProvider";
@@ -22,105 +23,21 @@ const USER_LABELS: Record<string, string> = {
 
 export type HeaderSection = "chat" | "inventory" | "resources" | "calendar";
 
-// ── Monochrome SVG Icons ─────────────────────────────────────────────
+// ── Icons ────────────────────────────────────────────────────────────
 
-function SunIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path d="M10 2a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 2zM10 15a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 15zM10 7a3 3 0 100 6 3 3 0 000-6zM15.657 5.404a.75.75 0 10-1.06-1.06l-1.061 1.06a.75.75 0 001.06 1.061l1.06-1.06zM6.464 14.596a.75.75 0 10-1.06-1.06l-1.06 1.06a.75.75 0 001.06 1.06l1.06-1.06zM18 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 0118 10zM5 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 015 10zM14.596 13.535a.75.75 0 011.061 1.061l-1.06 1.06a.75.75 0 01-1.061-1.06l1.06-1.06zM5.404 4.343a.75.75 0 011.06 1.061l-1.06 1.06a.75.75 0 01-1.06-1.06l1.06-1.06z" />
-    </svg>
-  );
-}
-
-function MoonIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path fillRule="evenodd" d="M7.455 2.004a.75.75 0 01.26.77 7 7 0 009.958 7.967.75.75 0 011.067.853A8.5 8.5 0 116.647 1.921a.75.75 0 01.808.083z" clipRule="evenodd" />
-    </svg>
-  );
-}
-
-function BellIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path fillRule="evenodd" d="M10 2a6 6 0 00-6 6c0 1.887-.454 3.665-1.257 5.234a.75.75 0 00.515 1.076 32.91 32.91 0 003.256.508 3.5 3.5 0 006.972 0 32.903 32.903 0 003.256-.508.75.75 0 00.515-1.076A11.448 11.448 0 0116 8a6 6 0 00-6-6zM8.05 14.943a33.54 33.54 0 003.9 0 2 2 0 01-3.9 0z" clipRule="evenodd" />
-    </svg>
-  );
-}
-
-function ChatIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path fillRule="evenodd" d="M10 2c-2.236 0-4.43.18-6.57.524C1.993 2.755 1 4.014 1 5.426v5.148c0 1.413.993 2.67 2.43 2.902 1.168.188 2.352.327 3.55.414.28.02.521.18.642.413l1.713 3.293a.75.75 0 001.33 0l1.713-3.293a.783.783 0 01.642-.413 41.102 41.102 0 003.55-.414c1.437-.231 2.43-1.49 2.43-2.902V5.426c0-1.413-.993-2.67-2.43-2.902A41.289 41.289 0 0010 2zM6.75 6a.75.75 0 000 1.5h6.5a.75.75 0 000-1.5h-6.5zm0 2.5a.75.75 0 000 1.5h3.5a.75.75 0 000-1.5h-3.5z" clipRule="evenodd" />
-    </svg>
-  );
-}
-
-function InventoryIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path fillRule="evenodd" d="M9.293 2.293a1 1 0 011.414 0l7 7A1 1 0 0117 11h-1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6H3a1 1 0 01-.707-1.707l7-7zM15 16V9.414l-5-5-5 5V16h4v-3a1 1 0 012 0v3h4z" clipRule="evenodd" />
-    </svg>
-  );
-}
-
-function CalendarIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path fillRule="evenodd" d="M5.75 2a.75.75 0 01.75.75V4h7V2.75a.75.75 0 011.5 0V4h.25A2.75 2.75 0 0118 6.75v8.5A2.75 2.75 0 0115.25 18H4.75A2.75 2.75 0 012 15.25v-8.5A2.75 2.75 0 014.75 4H5V2.75A.75.75 0 015.75 2zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75z" clipRule="evenodd" />
-    </svg>
-  );
-}
-
-function FolderIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path d="M3.75 3A1.75 1.75 0 002 4.75v3.26a3.235 3.235 0 011.75-.51h12.5c.644 0 1.245.188 1.75.51V6.75A1.75 1.75 0 0016.25 5h-4.836a.25.25 0 01-.177-.073L9.823 3.513A1.75 1.75 0 008.586 3H3.75zM3.75 9A1.75 1.75 0 002 10.75v4.5c0 .966.784 1.75 1.75 1.75h12.5A1.75 1.75 0 0018 15.25v-4.5A1.75 1.75 0 0016.25 9H3.75z" />
-    </svg>
-  );
-}
-
-function ClipboardIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path fillRule="evenodd" d="M15.988 3.012A2.25 2.25 0 0118 5.25v6.5A2.25 2.25 0 0115.75 14H13.5v-3.379a3 3 0 00-.879-2.121l-3.12-3.121a3 3 0 00-1.402-.791 2.252 2.252 0 011.913-1.576A2.25 2.25 0 0112.25 1h1.5a2.25 2.25 0 012.238 2.012zM11.5 3.25a.75.75 0 01.75-.75h1.5a.75.75 0 01.75.75v.25a.75.75 0 01-.75.75h-1.5a.75.75 0 01-.75-.75v-.25z" clipRule="evenodd" />
-      <path d="M3.5 6A1.5 1.5 0 002 7.5v9A1.5 1.5 0 003.5 18h7a1.5 1.5 0 001.5-1.5v-5.879a1.5 1.5 0 00-.44-1.06L8.44 6.439A1.5 1.5 0 007.378 6H3.5z" />
-    </svg>
-  );
-}
-
-function UserIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path d="M10 8a3 3 0 100-6 3 3 0 000 6zM3.465 14.493a1.23 1.23 0 00.41 1.412A9.957 9.957 0 0010 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 00-13.074.003z" />
-    </svg>
-  );
-}
-
-function LogoutIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path fillRule="evenodd" d="M3 4.25A2.25 2.25 0 015.25 2h5.5A2.25 2.25 0 0113 4.25v2a.75.75 0 01-1.5 0v-2a.75.75 0 00-.75-.75h-5.5a.75.75 0 00-.75.75v11.5c0 .414.336.75.75.75h5.5a.75.75 0 00.75-.75v-2a.75.75 0 011.5 0v2A2.25 2.25 0 0110.75 18h-5.5A2.25 2.25 0 013 15.75V4.25z" clipRule="evenodd" />
-      <path fillRule="evenodd" d="M19 10a.75.75 0 00-.75-.75H8.704l1.048-.943a.75.75 0 10-1.004-1.114l-2.5 2.25a.75.75 0 000 1.114l2.5 2.25a.75.75 0 101.004-1.114l-1.048-.943h9.546A.75.75 0 0019 10z" clipRule="evenodd" />
-    </svg>
-  );
-}
-
-function PlusIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
-    </svg>
-  );
-}
-
-function GridIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-      <path d="M3 4.5A1.5 1.5 0 014.5 3h3A1.5 1.5 0 019 4.5v3A1.5 1.5 0 017.5 9h-3A1.5 1.5 0 013 7.5v-3zM11 4.5A1.5 1.5 0 0112.5 3h3A1.5 1.5 0 0117 4.5v3A1.5 1.5 0 0115.5 9h-3A1.5 1.5 0 0111 7.5v-3zM3 12.5A1.5 1.5 0 014.5 11h3A1.5 1.5 0 019 12.5v3A1.5 1.5 0 017.5 17h-3A1.5 1.5 0 013 15.5v-3zM11 12.5a1.5 1.5 0 011.5-1.5h3a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5h-3a1.5 1.5 0 01-1.5-1.5v-3z" />
-    </svg>
-  );
-}
+type IconProps = { className?: string };
+const SunIcon = (p: IconProps) => <Icon name="sun" {...p} />;
+const MoonIcon = (p: IconProps) => <Icon name="moon" {...p} />;
+const BellIcon = (p: IconProps) => <Icon name="bell" {...p} />;
+const ChatIcon = (p: IconProps) => <Icon name="chat" {...p} />;
+const InventoryIcon = (p: IconProps) => <Icon name="box" {...p} />;
+const CalendarIcon = (p: IconProps) => <Icon name="calendar" {...p} />;
+const FolderIcon = (p: IconProps) => <Icon name="folder" {...p} />;
+const ClipboardIcon = (p: IconProps) => <Icon name="dashboard" {...p} />;
+const UserIcon = (p: IconProps) => <Icon name="user" {...p} />;
+const LogoutIcon = (p: IconProps) => <Icon name="logout" {...p} />;
+const PlusIcon = (p: IconProps) => <Icon name="plus" {...p} />;
+const GridIcon = (p: IconProps) => <Icon name="grid" {...p} />;
 
 /** Keeps page content clear of the phone bottom bar; put it at the end of the page */
 export function BottomNavSpacer() {
@@ -234,12 +151,13 @@ export default function UnifiedHeader({
     current?: boolean;
     on?: boolean;
     danger?: boolean;
+    accent?: Accent;
   }[] = [
-    { label: "צ׳אט", icon: <ChatIcon className={iconSize} />, onClick: goChat, current: active === "chat" },
-    { label: "יומן", icon: <CalendarIcon className={iconSize} />, onClick: () => router.push("/calendar"), current: active === "calendar" },
-    { label: "מלאי הבית", icon: <InventoryIcon className={iconSize} />, onClick: goInventory, current: active === "inventory" },
-    { label: "משאבים", icon: <FolderIcon className={iconSize} />, onClick: () => router.push("/resources"), current: active === "resources" },
-    { label: "דשבורד ניהול", icon: <ClipboardIcon className={iconSize} />, onClick: toggleDashboard, on: isPanelOpen },
+    { label: "צ׳אט", icon: <ChatIcon className={iconSize} />, onClick: goChat, current: active === "chat", accent: "blue" },
+    { label: "יומן", icon: <CalendarIcon className={iconSize} />, onClick: () => router.push("/calendar"), current: active === "calendar", accent: "purple" },
+    { label: "מלאי הבית", icon: <InventoryIcon className={iconSize} />, onClick: goInventory, current: active === "inventory", accent: "orange" },
+    { label: "משאבים", icon: <FolderIcon className={iconSize} />, onClick: () => router.push("/resources"), current: active === "resources", accent: "green" },
+    { label: "דשבורד ניהול", icon: <ClipboardIcon className={iconSize} />, onClick: toggleDashboard, on: isPanelOpen, accent: "yellow" },
     ...(push !== "loading"
       ? [{ label: pushLabel, icon: <BellIcon className={iconSize} />, onClick: handlePushToggle, on: pushOn }]
       : []),
@@ -254,7 +172,7 @@ export default function UnifiedHeader({
     { label: "החלף פרופיל", icon: <UserIcon className={iconSize} />, onClick: handleSwitchUser },
     {
       label: "מצב המערכת",
-      icon: <span className="text-lg font-bold leading-none" aria-hidden="true">?</span>,
+      icon: <Icon name="help" className={iconSize} />,
       onClick: () => router.push("/health"),
     },
     { label: "יציאה", icon: <LogoutIcon className={iconSize} />, onClick: handleLogout, danger: true },
@@ -342,7 +260,7 @@ export default function UnifiedHeader({
         createPortal(
           <div
             dir="rtl"
-            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 sm:p-4"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 sm:p-4 animate-overlay-in"
             onClick={() => setMenuOpen(false)}
           >
             <div
@@ -350,7 +268,7 @@ export default function UnifiedHeader({
               aria-modal="true"
               aria-label="תפריט"
               onClick={(e) => e.stopPropagation()}
-              className="w-full sm:max-w-lg max-h-[85dvh] overflow-y-auto bg-card border border-border
+              className="animate-sheet-up w-full sm:max-w-lg max-h-[85dvh] overflow-y-auto bg-card border border-border
                          rounded-t-3xl sm:rounded-3xl shadow-xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
             >
               <div className="flex items-center justify-between mb-3">
@@ -365,7 +283,7 @@ export default function UnifiedHeader({
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="stagger grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {cards.map((card) => (
                   <button
                     key={card.label}
@@ -380,7 +298,7 @@ export default function UnifiedHeader({
                   >
                     <span
                       className={`flex items-center justify-center w-11 h-11 rounded-full
-                        ${card.current || card.on ? "bg-blue-600 text-white" : card.danger ? "bg-tag text-red-500" : "bg-tag text-secondary"}`}
+                        ${card.current || card.on ? "bg-blue-600 text-white" : card.danger ? "bg-badge-red-bg text-badge-red-text" : card.accent ? `${ACCENT[card.accent].soft} ${ACCENT[card.accent].text}` : "bg-tag text-secondary"}`}
                     >
                       {card.icon}
                     </span>

@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Heebo } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/app/components/ThemeProvider";
+
+// Rounded Hebrew face, served from the app itself (no request to Google at run time)
+const heebo = Heebo({ subsets: ["hebrew", "latin"], variable: "--font-heebo", display: "swap" });
 
 export const metadata: Metadata = {
   title: "מנהל הבית",
@@ -14,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09090b",
+  themeColor: "#0d0e12",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -26,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="he" dir="rtl" className="dark">
+    <html lang="he" dir="rtl" className={`dark ${heebo.variable}`}>
       <head>
         <link rel="apple-touch-icon" href="/icon-192.png" />
         <script
@@ -35,7 +39,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="antialiased bg-surface text-primary">
+      <body className="antialiased font-sans bg-surface text-primary">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
