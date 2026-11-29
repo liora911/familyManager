@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import HouseIcon from "@/app/components/HouseIcon";
@@ -143,7 +144,6 @@ export default function UnifiedHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const [push, setPush] = useState<PushStatus | "loading">("loading");
   const [pushBusy, setPushBusy] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   const goChat = onOpenChat ?? (() => router.push("/"));
   const goInventory = onOpenInventory ?? (() => router.push("/#inventory"));
@@ -153,16 +153,19 @@ export default function UnifiedHeader({
     getPushStatus().then(setPush).catch(() => setPush("unsupported"));
   }, []);
 
-  // Close menu on outside click
+  // Escape closes the menu; the page behind it does not scroll while it is open
   useEffect(() => {
     if (!menuOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    document.addEventListener("keydown", onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previous;
+    };
   }, [menuOpen]);
 
   const handleLogout = async () => {
@@ -210,15 +213,39 @@ export default function UnifiedHeader({
       isActive ? "text-link bg-badge-blue-bg" : "text-muted hover:text-primary"
     }`;
 
-  const menuItem = (isActive = false) =>
-    `w-full flex items-center gap-2.5 text-right px-4 py-3 text-sm transition-colors ${
-      isActive ? "text-link bg-badge-blue-bg" : "text-primary hover:bg-hover"
-    }`;
-
   const close = (fn: () => void) => () => {
     setMenuOpen(false);
     fn();
   };
+
+  const iconSize = "w-5 h-5";
+  const cards: {
+    label: string;
+    icon: React.ReactNode;
+    onClick: () => void;
+    current?: boolean;
+    on?: boolean;
+    danger?: boolean;
+  }[] = [
+    { label: "צ׳אט", icon: <ChatIcon className={iconSize} />, onClick: goChat, current: active === "chat" },
+    { label: "יומן", icon: <CalendarIcon className={iconSize} />, onClick: () => router.push("/calendar"), current: active === "calendar" },
+    { label: "מלאי הבית", icon: <InventoryIcon className={iconSize} />, onClick: goInventory, current: active === "inventory" },
+    { label: "משאבים", icon: <FolderIcon className={iconSize} />, onClick: () => router.push("/resources"), current: active === "resources" },
+    { label: "דשבורד ניהול", icon: <ClipboardIcon className={iconSize} />, onClick: toggleDashboard, on: isPanelOpen },
+    ...(push !== "loading"
+      ? [{ label: pushLabel, icon: <BellIcon className={iconSize} />, onClick: handlePushToggle, on: pushOn }]
+      : []),
+    {
+      label: themeLabel,
+      icon: theme === "dark" ? <SunIcon className={iconSize} /> : <MoonIcon className={iconSize} />,
+      onClick: toggle,
+    },
+    ...(hasMessages && onClearChat
+      ? [{ label: "שיחה חדשה", icon: <PlusIcon className={iconSize} />, onClick: onClearChat }]
+      : []),
+    { label: "החלף פרופיל", icon: <UserIcon className={iconSize} />, onClick: handleSwitchUser },
+    { label: "יציאה", icon: <LogoutIcon className={iconSize} />, onClick: handleLogout, danger: true },
+  ];
 
   return (
     <header className="flex-shrink-0 border-b border-border bg-card px-3 sm:px-6 py-3" dir="rtl">
@@ -333,88 +360,74 @@ export default function UnifiedHeader({
             <ClipboardIcon className="w-5 h-5" />
           </button>
 
-          <div className="relative sm:hidden" ref={menuRef}>
-            <button
-              onClick={() => setMenuOpen((p) => !p)}
-              className="p-2.5 rounded-full text-muted hover:text-primary transition-colors"
-              aria-label="תפריט"
-              aria-expanded={menuOpen}
-              aria-haspopup="menu"
-            >
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path d="M3 10a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0zM8.5 10a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0zM15.5 8.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" />
-              </svg>
-            </button>
-            {menuOpen && (
-              <div
-                role="menu"
-                className="absolute left-0 top-full mt-1 w-56 bg-card border border-border rounded-xl
-                           shadow-lg z-50 py-1 overflow-hidden"
-              >
-                <button role="menuitem" onClick={close(goChat)} className={menuItem(active === "chat")}>
-                  <ChatIcon className={`w-4 h-4 flex-shrink-0 ${active === "chat" ? "text-link" : "text-muted"}`} />
-                  צ׳אט
-                </button>
-                <Link
-                  role="menuitem"
-                  href="/calendar"
-                  onClick={() => setMenuOpen(false)}
-                  className={menuItem(active === "calendar")}
-                >
-                  <CalendarIcon className={`w-4 h-4 flex-shrink-0 ${active === "calendar" ? "text-link" : "text-muted"}`} />
-                  יומן
-                </Link>
-                <button role="menuitem" onClick={close(goInventory)} className={menuItem(active === "inventory")}>
-                  <InventoryIcon className={`w-4 h-4 flex-shrink-0 ${active === "inventory" ? "text-link" : "text-muted"}`} />
-                  מלאי הבית
-                </button>
-                <Link
-                  role="menuitem"
-                  href="/resources"
-                  onClick={() => setMenuOpen(false)}
-                  className={menuItem(active === "resources")}
-                >
-                  <FolderIcon className={`w-4 h-4 flex-shrink-0 ${active === "resources" ? "text-link" : "text-muted"}`} />
-                  משאבים
-                </Link>
-                {push !== "loading" && (
-                  <button role="menuitem" onClick={close(handlePushToggle)} className={menuItem()}>
-                    <BellIcon className={`w-4 h-4 flex-shrink-0 ${pushOn ? "text-link" : "text-muted"}`} />
-                    {pushLabel}
-                    {pushOn && <span className="mr-auto text-xs text-link">✓</span>}
-                  </button>
-                )}
-                <button role="menuitem" onClick={close(toggle)} className={menuItem()}>
-                  {theme === "dark"
-                    ? <SunIcon className="w-4 h-4 text-muted flex-shrink-0" />
-                    : <MoonIcon className="w-4 h-4 text-muted flex-shrink-0" />
-                  }
-                  {themeLabel}
-                </button>
-                {hasMessages && onClearChat && (
-                  <button role="menuitem" onClick={close(onClearChat)} className={menuItem()}>
-                    <PlusIcon className="w-4 h-4 text-muted flex-shrink-0" />
-                    שיחה חדשה
-                  </button>
-                )}
-                <button role="menuitem" onClick={close(handleSwitchUser)} className={menuItem()}>
-                  <UserIcon className="w-4 h-4 text-muted flex-shrink-0" />
-                  החלף פרופיל
-                </button>
-                <div className="border-t border-border" />
-                <button
-                  role="menuitem"
-                  onClick={close(handleLogout)}
-                  className="w-full flex items-center gap-2.5 text-right px-4 py-3 text-sm text-red-500 hover:bg-hover transition-colors"
-                >
-                  <LogoutIcon className="w-4 h-4 flex-shrink-0" />
-                  יציאה
-                </button>
-              </div>
-            )}
-          </div>
+          <button
+            onClick={() => setMenuOpen(true)}
+            className="p-2.5 rounded-full text-muted hover:text-primary hover:bg-hover transition-colors"
+            aria-label="תפריט"
+            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M3 4.5A1.5 1.5 0 014.5 3h3A1.5 1.5 0 019 4.5v3A1.5 1.5 0 017.5 9h-3A1.5 1.5 0 013 7.5v-3zM11 4.5A1.5 1.5 0 0112.5 3h3A1.5 1.5 0 0117 4.5v3A1.5 1.5 0 0115.5 9h-3A1.5 1.5 0 0111 7.5v-3zM3 12.5A1.5 1.5 0 014.5 11h3A1.5 1.5 0 019 12.5v3A1.5 1.5 0 017.5 17h-3A1.5 1.5 0 013 15.5v-3zM11 12.5a1.5 1.5 0 011.5-1.5h3a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5h-3a1.5 1.5 0 01-1.5-1.5v-3z" />
+            </svg>
+          </button>
         </div>
       </div>
+
+      {menuOpen &&
+        createPortal(
+          <div
+            dir="rtl"
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 sm:p-4"
+            onClick={() => setMenuOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="תפריט"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-lg max-h-[85dvh] overflow-y-auto bg-card border border-border
+                         rounded-t-3xl sm:rounded-3xl shadow-xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-base font-semibold text-primary">לאן הולכים?</h2>
+                <button
+                  onClick={() => setMenuOpen(false)}
+                  className="w-10 h-10 rounded-full text-secondary hover:bg-hover transition-colors text-xl leading-none"
+                  aria-label="סגירה"
+                  autoFocus
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {cards.map((card) => (
+                  <button
+                    key={card.label}
+                    onClick={close(card.onClick)}
+                    aria-current={card.current ? "page" : undefined}
+                    className={`flex flex-col items-center justify-center gap-2 min-h-24 rounded-2xl border p-3 text-center transition-colors
+                      ${card.current
+                        ? "border-blue-500 bg-badge-blue-bg text-link"
+                        : card.danger
+                          ? "border-border bg-surface text-red-500 hover:bg-hover"
+                          : "border-border bg-surface text-primary hover:bg-hover"}`}
+                  >
+                    <span
+                      className={`flex items-center justify-center w-11 h-11 rounded-full
+                        ${card.current || card.on ? "bg-blue-600 text-white" : card.danger ? "bg-tag text-red-500" : "bg-tag text-secondary"}`}
+                    >
+                      {card.icon}
+                    </span>
+                    <span className="text-sm font-medium leading-tight">{card.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </header>
   );
 }
