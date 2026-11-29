@@ -243,7 +243,7 @@ export default function CalendarPage() {
                   onDoubleClick={() => { setSelected(day); setModal({}); }}
                   aria-pressed={isSelected}
                   aria-label={`${day.toLocaleDateString("he-IL", { day: "numeric", month: "long" })}, ${list.length} פריטים`}
-                  className={`relative flex flex-col items-center sm:items-stretch gap-0.5 rounded-xl p-1 min-h-14 sm:min-h-24 lg:min-h-32 transition-colors
+                  className={`relative flex flex-col items-center sm:items-stretch gap-0.5 rounded-xl p-1 min-h-14 sm:min-h-24 lg:min-h-[max(5rem,calc((100dvh-16rem)/6))] transition-colors
                     ${isSelected ? "bg-badge-blue-bg ring-2 ring-blue-500" : "hover:bg-hover"}`}
                 >
                   <span
@@ -273,14 +273,15 @@ export default function CalendarPage() {
                       <span
                         key={it.id}
                         title={it.title}
-                        className={`truncate text-[11px] leading-tight rounded px-1 py-0.5 text-right
-                          lg:whitespace-normal lg:line-clamp-2 lg:text-xs lg:leading-snug lg:px-1.5 lg:py-1
+                        className={`overflow-hidden text-[11px] leading-tight rounded px-1 py-0.5 text-right
+                          lg:text-xs lg:leading-snug lg:px-1.5 lg:py-1
                           ${index === 2 ? "hidden lg:block" : ""}
                           ${it.done
                             ? "bg-badge-green-bg text-badge-green-text line-through"
                             : `${entryAccent(it).soft} ${entryAccent(it).text}`}`}
                       >
-                        {it.title}
+                        {/* The clamp sits on an inner element so padding cannot reveal a third line */}
+                        <span className="block truncate lg:whitespace-normal lg:line-clamp-2">{it.title}</span>
                       </span>
                     ))}
                     {list.length > 2 && (
