@@ -1,3 +1,6 @@
+/** The model the chat talks to. Shown on /health; change it here only. */
+export const CHAT_MODEL = "claude-haiku-5-5";
+
 const USER_CONTEXT: Record<string, string> = {
   yarin: `המשתמש הנוכחי: ירין (אבא).
 - כשיוצרים אירוע/משימה בלי לציין למי, שייך אותם לירין

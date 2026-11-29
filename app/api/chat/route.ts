@@ -1,11 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { getSystemPrompt, TOOLS } from "@/lib/claude/config";
+import { CHAT_MODEL, getSystemPrompt, TOOLS } from "@/lib/claude/config";
 import { executeTool } from "@/lib/claude/tools";
 
 export const maxDuration = 60;
 
 const anthropic = new Anthropic();
-const MODEL = "claude-haiku-5-5";
+const MODEL = CHAT_MODEL;
 
 export async function POST(req: Request) {
   try {

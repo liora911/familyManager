@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import HouseIcon from "@/app/components/HouseIcon";
 import { useTheme } from "@/app/components/ThemeProvider";
@@ -251,6 +252,11 @@ export default function UnifiedHeader({
       ? [{ label: "שיחה חדשה", icon: <PlusIcon className={iconSize} />, onClick: onClearChat }]
       : []),
     { label: "החלף פרופיל", icon: <UserIcon className={iconSize} />, onClick: handleSwitchUser },
+    {
+      label: "מצב המערכת",
+      icon: <span className="text-lg font-bold leading-none" aria-hidden="true">?</span>,
+      onClick: () => router.push("/health"),
+    },
     { label: "יציאה", icon: <LogoutIcon className={iconSize} />, onClick: handleLogout, danger: true },
   ];
 
@@ -298,6 +304,19 @@ export default function UnifiedHeader({
           </button>
         </div>
       </div>
+
+      {/* Small link to the developer page, tucked in the corner. On phones the
+          corner belongs to the bottom bar, so it lives in the "עוד" menu there. */}
+      <Link
+        href="/health"
+        className="hidden sm:flex fixed bottom-2 right-2 z-30 items-center justify-center w-7 h-7 rounded-full
+                   bg-card border border-border text-muted text-sm font-bold opacity-50
+                   hover:opacity-100 hover:text-primary transition-opacity"
+        title="מצב המערכת"
+        aria-label="מצב המערכת"
+      >
+        ?
+      </Link>
 
       {/* ── Phone: bottom bar within thumb reach ── */}
       <nav
