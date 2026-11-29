@@ -186,7 +186,7 @@ export default function CalendarPage() {
 
   return (
     <main dir="rtl" className="min-h-[calc(100dvh-4rem)] bg-surface text-primary pb-24">
-      <div className="max-w-5xl mx-auto p-3 sm:p-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="max-w-5xl lg:max-w-none mx-auto p-3 sm:p-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         {/* ── Month ── */}
         <section
           className="bg-card rounded-2xl border border-border p-3 sm:p-4"
@@ -243,7 +243,7 @@ export default function CalendarPage() {
                   onDoubleClick={() => { setSelected(day); setModal({}); }}
                   aria-pressed={isSelected}
                   aria-label={`${day.toLocaleDateString("he-IL", { day: "numeric", month: "long" })}, ${list.length} פריטים`}
-                  className={`relative flex flex-col items-center sm:items-stretch gap-0.5 rounded-xl p-1 min-h-14 sm:min-h-24 transition-colors
+                  className={`relative flex flex-col items-center sm:items-stretch gap-0.5 rounded-xl p-1 min-h-14 sm:min-h-24 lg:min-h-32 transition-colors
                     ${isSelected ? "bg-badge-blue-bg ring-2 ring-blue-500" : "hover:bg-hover"}`}
                 >
                   <span
@@ -266,12 +266,16 @@ export default function CalendarPage() {
                     </span>
                   )}
 
-                  {/* Wider screens: item titles */}
-                  <span className="hidden sm:flex flex-col gap-0.5 min-w-0">
-                    {list.slice(0, 2).map((it) => (
+                  {/* Wider screens: item titles. Desktop has room for a third item
+                      and lets a title run onto a second line instead of cutting it. */}
+                  <span className="hidden sm:flex flex-col gap-0.5 lg:gap-1 min-w-0">
+                    {list.slice(0, 3).map((it, index) => (
                       <span
                         key={it.id}
+                        title={it.title}
                         className={`truncate text-[11px] leading-tight rounded px-1 py-0.5 text-right
+                          lg:whitespace-normal lg:line-clamp-2 lg:text-xs lg:leading-snug lg:px-1.5 lg:py-1
+                          ${index === 2 ? "hidden lg:block" : ""}
                           ${it.done
                             ? "bg-badge-green-bg text-badge-green-text line-through"
                             : `${entryAccent(it).soft} ${entryAccent(it).text}`}`}
@@ -280,7 +284,10 @@ export default function CalendarPage() {
                       </span>
                     ))}
                     {list.length > 2 && (
-                      <span className="text-[10px] text-muted text-right px-1">עוד {list.length - 2}</span>
+                      <span className="lg:hidden text-[10px] text-muted text-right px-1">עוד {list.length - 2}</span>
+                    )}
+                    {list.length > 3 && (
+                      <span className="hidden lg:block text-[11px] text-muted text-right px-1">עוד {list.length - 3}</span>
                     )}
                   </span>
                 </button>
