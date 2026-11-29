@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import HouseIcon from "@/app/components/HouseIcon";
 import { useTheme } from "@/app/components/ThemeProvider";
@@ -208,11 +207,6 @@ export default function UnifiedHeader({
   const pushLabel = pushOn ? "התראות פעילות" : "הפעלת התראות";
   const themeLabel = theme === "dark" ? "מצב בהיר" : "מצב כהה";
 
-  const navPill = (isActive: boolean) =>
-    `hidden sm:flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full transition-colors ${
-      isActive ? "text-link bg-badge-blue-bg" : "text-muted hover:text-primary"
-    }`;
-
   const close = (fn: () => void) => () => {
     setMenuOpen(false);
     fn();
@@ -271,95 +265,6 @@ export default function UnifiedHeader({
 
         {/* Actions */}
         <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-          {/* ── Desktop ── */}
-          <button
-            onClick={toggle}
-            className="hidden sm:flex items-center justify-center text-muted hover:text-primary transition-colors p-2 rounded-lg hover:bg-hover"
-            title={themeLabel}
-            aria-label={themeLabel}
-          >
-            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-          </button>
-          {push !== "loading" && (
-            <button
-              onClick={handlePushToggle}
-              disabled={pushBusy}
-              className={`hidden sm:flex items-center justify-center transition-colors p-2 rounded-lg hover:bg-hover disabled:opacity-50 ${
-                pushOn ? "text-link" : "text-muted hover:text-primary"
-              }`}
-              title={pushLabel}
-              aria-label={pushLabel}
-              aria-pressed={pushOn}
-            >
-              <BellIcon />
-            </button>
-          )}
-          {hasMessages && onClearChat && (
-            <button
-              onClick={onClearChat}
-              className="hidden sm:flex items-center gap-1.5 text-xs text-muted hover:text-primary transition-colors px-2 py-1.5 rounded-lg hover:bg-hover"
-            >
-              <PlusIcon className="w-4 h-4" />
-              שיחה חדשה
-            </button>
-          )}
-          <button
-            onClick={handleSwitchUser}
-            className="hidden sm:flex items-center gap-1.5 text-xs bg-tag hover:bg-hover text-secondary px-3 py-1.5 rounded-full transition-colors"
-          >
-            <UserIcon className="w-3.5 h-3.5" />
-            החלף פרופיל
-          </button>
-          <button onClick={goChat} className={navPill(active === "chat")} aria-current={active === "chat" ? "page" : undefined}>
-            <ChatIcon />
-            צ׳אט
-          </button>
-          <Link href="/calendar" className={navPill(active === "calendar")} aria-current={active === "calendar" ? "page" : undefined}>
-            <CalendarIcon />
-            יומן
-          </Link>
-          <button onClick={goInventory} className={navPill(active === "inventory")} aria-current={active === "inventory" ? "page" : undefined}>
-            <InventoryIcon />
-            מלאי הבית
-          </button>
-          <Link href="/resources" className={navPill(active === "resources")} aria-current={active === "resources" ? "page" : undefined}>
-            <FolderIcon />
-            משאבים
-          </Link>
-          <button onClick={toggleDashboard} className={navPill(isPanelOpen)} aria-pressed={isPanelOpen}>
-            <ClipboardIcon />
-            דשבורד ניהול
-          </button>
-          <button
-            onClick={handleLogout}
-            className="hidden sm:flex items-center justify-center text-muted hover:text-primary transition-colors p-2 rounded-lg hover:bg-hover"
-            title="יציאה"
-            aria-label="יציאה"
-          >
-            <LogoutIcon />
-          </button>
-
-          {/* ── Mobile: chat (when elsewhere) + dashboard + overflow menu ── */}
-          {active !== "chat" && (
-            <button
-              onClick={goChat}
-              className="sm:hidden p-2.5 rounded-full text-muted hover:text-primary transition-colors"
-              aria-label="צ׳אט"
-            >
-              <ChatIcon className="w-5 h-5" />
-            </button>
-          )}
-          <button
-            onClick={toggleDashboard}
-            className={`sm:hidden p-2.5 rounded-full transition-colors ${
-              isPanelOpen ? "text-link bg-badge-blue-bg" : "text-muted hover:text-primary"
-            }`}
-            aria-label="דשבורד ניהול"
-            aria-pressed={isPanelOpen}
-          >
-            <ClipboardIcon className="w-5 h-5" />
-          </button>
-
           <button
             onClick={() => setMenuOpen(true)}
             className="p-2.5 rounded-full text-muted hover:text-primary hover:bg-hover transition-colors"
