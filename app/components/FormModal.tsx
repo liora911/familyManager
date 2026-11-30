@@ -81,7 +81,7 @@ export const FORM_FIELDS: Record<string, FormField[]> = {
     },
     { key: "event_date", label: "תאריך ושעה", type: "datetime", required: true },
     { key: "end_date", label: "תאריך סיום", type: "datetime" },
-    { key: "location", label: "מיקום", type: "text" },
+    { key: "location", label: "מיקום (רק לדלת, כספת או מפתח)", type: "text" },
     {
       key: "member_name",
       label: "בן משפחה",
@@ -203,10 +203,11 @@ export const FORM_FIELDS: Record<string, FormField[]> = {
         { value: "safe", label: "כספת" },
         { value: "password", label: "סיסמה" },
         { value: "physical_key", label: "מפתח פיזי" },
+        { value: "document", label: "מסמך / תעודה" },
         { value: "other", label: "אחר" },
       ],
     },
-    { key: "location", label: "מיקום", type: "text" },
+    { key: "location", label: "מיקום (רק לדלת, כספת או מפתח)", type: "text" },
     { key: "notes", label: "הערות", type: "text" },
   ],
   inventory: [

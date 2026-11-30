@@ -457,7 +457,7 @@ export const TOOLS = [
   {
     name: "save_key",
     description:
-      "Save a key, password, code, or secret (WiFi password, door code, safe combination, etc.)",
+      "Save a key, password, code, or personal document number (WiFi password, door code, safe combination, ID card, driving licence, passport). For a document use category \"document\", put the main number in value and the other details in notes.",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -468,9 +468,13 @@ export const TOOLS = [
         },
         category: {
           type: "string",
-          enum: ["wifi", "door_code", "safe", "password", "physical_key", "other"],
+          enum: ["wifi", "door_code", "safe", "password", "physical_key", "document", "other"],
         },
-        location: { type: "string", description: "Where it is / where it's used" },
+        location: {
+          type: "string",
+          description:
+            "Only for something tied to a physical place (a door code, a safe, a physical key): where it is used or kept. Leave empty for documents, IDs, licences and online passwords; never copy an address into it.",
+        },
         notes: { type: "string" },
       },
       required: ["name", "value"],
@@ -485,7 +489,7 @@ export const TOOLS = [
       properties: {
         category: {
           type: "string",
-          enum: ["wifi", "door_code", "safe", "password", "physical_key", "other"],
+          enum: ["wifi", "door_code", "safe", "password", "physical_key", "document", "other"],
         },
         search_term: { type: "string", description: "Search by name" },
       },

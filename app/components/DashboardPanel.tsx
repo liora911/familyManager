@@ -906,9 +906,16 @@ export default function DashboardPanel({
                         </div>
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           {k.category && <Tag>🔑 {keyCategoryLabels[k.category] || k.category}</Tag>}
-                          {k.location && <Tag>📍 {k.location}</Tag>}
-                          {k.notes && <Tag>{k.notes}</Tag>}
+                          {k.location && k.category !== "document" && <Tag>📍 {k.location}</Tag>}
                         </div>
+                        {/* Notes can be long (document details): plain lines, not a pill */}
+                        {k.notes && (
+                          <ul className="mt-2 space-y-0.5 text-xs text-secondary">
+                            {k.notes.split(/\s*\|\s*/).filter(Boolean).map((line: string, i: number) => (
+                              <li key={i} className="break-words">{line}</li>
+                            ))}
+                          </ul>
+                        )}
                       </Card>
                     );
                   })
