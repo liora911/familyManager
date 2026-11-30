@@ -173,13 +173,44 @@ function formatCost(usd: number): string {
   return usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`;
 }
 
-function UsageRow({ label, period }: { label: string; period: UsagePeriod }) {
-  const tokens = (n: number) => n.toLocaleString("en-US");
+/** A number or price, kept left-to-right so it does not get scrambled inside Hebrew text */
+function Num({ children }: { children: React.ReactNode }) {
   return (
-    <Row label={label}>
-      {period.messages} הודעות · {tokens(period.inputTokens)} קלט · {tokens(period.outputTokens)} פלט
-      {period.cost !== null && ` · ${formatCost(period.cost)}`}
-    </Row>
+    <span dir="ltr" className="tabular-nums">
+      {children}
+    </span>
+  );
+}
+
+function UsageTable({ rows }: { rows: { label: string; period: UsagePeriod }[] }) {
+  const count = (n: number) => n.toLocaleString("en-US");
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-xs text-secondary">
+            <th className="text-right font-medium py-2">תקופה</th>
+            <th className="text-right font-medium py-2 px-2">הודעות</th>
+            <th className="text-right font-medium py-2 px-2">טוקנים שנקראו</th>
+            <th className="text-right font-medium py-2 px-2">טוקנים שנכתבו</th>
+            <th className="text-right font-medium py-2 pr-2">עלות משוערת</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ label, period }) => (
+            <tr key={label} className="border-t border-divider">
+              <td className="py-2 text-secondary">{label}</td>
+              <td className="py-2 px-2"><Num>{count(period.messages)}</Num></td>
+              <td className="py-2 px-2"><Num>{count(period.inputTokens)}</Num></td>
+              <td className="py-2 px-2"><Num>{count(period.outputTokens)}</Num></td>
+              <td className="py-2 pr-2 font-semibold">
+                {period.cost === null ? "לא ידוע" : <Num>{formatCost(period.cost)}</Num>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -247,27 +278,58 @@ export default async function HealthPage() {
             <Row label="מצב">עדיין אין נתונים. הספירה מתחילה מההודעה הבאה בצ׳אט.</Row>
           ) : (
             <>
-              <UsageRow label="היום" period={usage.today} />
-              <UsageRow label="7 ימים אחרונים" period={usage.week} />
-              <UsageRow label="החודש" period={usage.month} />
-              <UsageRow label="מאז תחילת הספירה" period={usage.allTime} />
-              <Row label="הספירה התחילה">{formatWhen(usage.since)}</Row>
-              <Row label="ממוצע להודעה">
-                {Math.round(
-                  (usage.allTime.inputTokens + usage.allTime.outputTokens) / usage.allTime.messages
-                ).toLocaleString("en-US")}{" "}
-                טוקנים
-                {usage.allTime.cost !== null && `, ${formatCost(usage.allTime.cost / usage.allTime.messages)}`}
-              </Row>
+              {/* The headline: what this month has cost so far */}
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 pb-3">
+                <span className="text-2xl font-semibold">
+                  {usage.month.cost === null ? "לא ידוע" : <Num>{formatCost(usage.month.cost)}</Num>}
+                </span>
+                <span className="text-sm text-secondary">
+                  עלות משוערת החודש, על <Num>{usage.month.messages}</Num> הודעות בצ׳אט
+                </span>
+              </div>
+
+              <UsageTable
+                rows={[
+                  { label: "היום", period: usage.today },
+                  { label: "7 ימים אחרונים", period: usage.week },
+                  { label: "החודש", period: usage.month },
+                  { label: "סך הכול", period: usage.allTime },
+                ]}
+              />
+
+              <div className="border-t border-divider mt-1 pt-1">
+                {usage.allTime.cost !== null && (
+                  <>
+                    <Row label="עלות ממוצעת להודעה">
+                      <Num>{formatCost(usage.allTime.cost / usage.allTime.messages)}</Num>
+                    </Row>
+                    <Row label="לפי הקצב הזה, 1,000 הודעות יעלו">
+                      <Num>{formatCost((usage.allTime.cost / usage.allTime.messages) * 1000)}</Num>
+                    </Row>
+                  </>
+                )}
+                <Row label="הספירה התחילה">{formatWhen(usage.since)}</Row>
+              </div>
             </>
           )}
-          <Row label="מחירון המודל">
-            {price ? `$${price.input} קלט / $${price.output} פלט, למיליון טוקנים` : "לא ידוע למודל הזה"}
+          <Row label="מחיר המודל למיליון טוקנים">
+            {price ? (
+              <>
+                קריאה <Num>${price.input}</Num>, כתיבה <Num>${price.output}</Num>
+              </>
+            ) : (
+              "לא ידוע למודל הזה"
+            )}
           </Row>
-          <p className="text-xs text-muted pt-2">
-            העלות היא הערכה: הטוקנים שה-API דיווח, כפול מחיר המחירון. החשבון בפועל נמצא בחשבון Anthropic.
-            נשמרים רק מספרים, לא תוכן ההודעות.
-          </p>
+          <div className="text-xs text-muted pt-2 space-y-1">
+            <p>
+              טוקנים שנקראו: מה שנשלח למודל בכל הודעה (ההוראות, רשימת הכלים, השיחה). טוקנים שנכתבו: התשובה שלו.
+            </p>
+            <p>
+              העלות היא הערכה לפי מחיר המחירון. החשבון בפועל נמצא בחשבון Anthropic. נשמרים רק מספרים, לא תוכן
+              ההודעות.
+            </p>
+          </div>
         </Card>
 
         <Card title="אירוח">
