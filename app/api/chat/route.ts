@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { CHAT_MODEL, getSystemPrompt, TOOLS } from "@/lib/claude/config";
 import { executeTool } from "@/lib/claude/tools";
+import { addUsage, emptyUsage, recordChatUsage } from "@/lib/usage";
 
 export const maxDuration = 60;
 
@@ -8,10 +9,13 @@ const anthropic = new Anthropic();
 const MODEL = CHAT_MODEL;
 
 export async function POST(req: Request) {
+  // Token counts of this message, saved at the end whatever happens (see /health)
+  const usage = emptyUsage();
+  let usageProfile = "shared";
   try {
     const body = await req.json();
     console.log("[chat] incoming body keys:", Object.keys(body), "message length:", body.message?.length, "files:", body.files?.length);
-    const { message, history, user, files } = body;
+    const { message, history, user, files, dictated } = body;
 
     if ((!message || typeof message !== "string") && (!files || !files.length)) {
       console.log("[chat] rejected: missing message");
@@ -36,7 +40,8 @@ export async function POST(req: Request) {
       hourCycle: "h23",
     }).replace(" ", "T"); // Israeli wall-clock time; tools add the right offset
     const activeUser = user || "shared";
-    const systemPrompt = getSystemPrompt(`${today} (${todayISO})`, activeUser);
+    usageProfile = String(activeUser).slice(0, 20);
+    const systemPrompt = getSystemPrompt(`${today} (${todayISO})`, activeUser, dictated === true);
 
     // Build messages with conversation history for context
     const messages: Anthropic.MessageParam[] = [];
@@ -82,6 +87,7 @@ export async function POST(req: Request) {
       tools: TOOLS as any,
       messages,
     });
+    addUsage(usage, response.usage);
     console.log("[chat] Claude response, stop_reason:", response.stop_reason, "content blocks:", response.content.length);
 
     // Agentic loop — keep executing tools until Claude is done
@@ -107,6 +113,7 @@ export async function POST(req: Request) {
           console.error(`[chat] Tool ${tool.name} failed:`, e);
           result = { error: `Tool execution failed: ${e instanceof Error ? e.message : "unknown error"}` };
         }
+        usage.toolCalls += 1;
         allActions.push({ tool: tool.name, input: tool.input, result });
         toolResults.push({
           type: "tool_result",
@@ -126,6 +133,7 @@ export async function POST(req: Request) {
         tools: TOOLS as any,
         messages,
       });
+      addUsage(usage, response.usage);
     }
 
     if ((response.stop_reason as string) === "refusal") {
@@ -150,5 +158,7 @@ export async function POST(req: Request) {
       { error: msg },
       { status: 500 }
     );
+  } finally {
+    await recordChatUsage(MODEL, usageProfile, usage);
   }
 }

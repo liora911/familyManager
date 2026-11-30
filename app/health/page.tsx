@@ -2,6 +2,7 @@ import Link from "next/link";
 import { sql } from "@/lib/db";
 import { CHAT_MODEL, TOOLS } from "@/lib/claude/config";
 import { APP_TIME_ZONE } from "@/lib/time";
+import { loadUsageReport, modelPrice, type UsagePeriod } from "@/lib/usage";
 import vercelConfig from "@/vercel.json";
 import pkg from "@/package.json";
 
@@ -167,8 +168,25 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+function formatCost(usd: number): string {
+  if (usd === 0) return "$0";
+  return usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`;
+}
+
+function UsageRow({ label, period }: { label: string; period: UsagePeriod }) {
+  const tokens = (n: number) => n.toLocaleString("en-US");
+  return (
+    <Row label={label}>
+      {period.messages} הודעות · {tokens(period.inputTokens)} קלט · {tokens(period.outputTokens)} פלט
+      {period.cost !== null && ` · ${formatCost(period.cost)}`}
+    </Row>
+  );
+}
+
 export default async function HealthPage() {
   const db = await loadDb();
+  const usage = await loadUsageReport().catch(() => null);
+  const price = modelPrice(CHAT_MODEL);
   const env = process.env;
   const commit = env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
   const repo =
@@ -220,6 +238,36 @@ export default async function HealthPage() {
           <Row label="ספק">Anthropic API</Row>
           <Row label="כלים למודל">{TOOLS.length}</Row>
           <Row label="נתיב">POST /api/chat</Row>
+        </Card>
+
+        <Card title="שימוש במודל (צ׳אט)">
+          {!usage ? (
+            <Row label="מצב">לא ניתן לטעון את נתוני השימוש</Row>
+          ) : usage.allTime.messages === 0 ? (
+            <Row label="מצב">עדיין אין נתונים. הספירה מתחילה מההודעה הבאה בצ׳אט.</Row>
+          ) : (
+            <>
+              <UsageRow label="היום" period={usage.today} />
+              <UsageRow label="7 ימים אחרונים" period={usage.week} />
+              <UsageRow label="החודש" period={usage.month} />
+              <UsageRow label="מאז תחילת הספירה" period={usage.allTime} />
+              <Row label="הספירה התחילה">{formatWhen(usage.since)}</Row>
+              <Row label="ממוצע להודעה">
+                {Math.round(
+                  (usage.allTime.inputTokens + usage.allTime.outputTokens) / usage.allTime.messages
+                ).toLocaleString("en-US")}{" "}
+                טוקנים
+                {usage.allTime.cost !== null && `, ${formatCost(usage.allTime.cost / usage.allTime.messages)}`}
+              </Row>
+            </>
+          )}
+          <Row label="מחירון המודל">
+            {price ? `$${price.input} קלט / $${price.output} פלט, למיליון טוקנים` : "לא ידוע למודל הזה"}
+          </Row>
+          <p className="text-xs text-muted pt-2">
+            העלות היא הערכה: הטוקנים שה-API דיווח, כפול מחיר המחירון. החשבון בפועל נמצא בחשבון Anthropic.
+            נשמרים רק מספרים, לא תוכן ההודעות.
+          </p>
         </Card>
 
         <Card title="אירוח">

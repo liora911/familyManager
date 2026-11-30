@@ -206,6 +206,8 @@ const ChatPanel = forwardRef<
 
   const [canDictate, setCanDictate] = useState(false);
   const [listening, setListening] = useState(false);
+  // True once the mic put words in the box; sent along so the model reads them forgivingly
+  const dictatedRef = useRef(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognitionRef = useRef<any>(null);
 
@@ -239,6 +241,7 @@ const ChatPanel = forwardRef<
       let spoken = "";
       for (let i = 0; i < event.results.length; i++) spoken += event.results[i][0].transcript;
       setInput(before + spoken);
+      dictatedRef.current = true;
       requestAnimationFrame(adjustHeight);
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -330,6 +333,8 @@ const ChatPanel = forwardRef<
       timestamp: new Date(),
     };
     setMessages((prev) => [...prev, userMsg]);
+    const dictated = dictatedRef.current;
+    dictatedRef.current = false;
     setInput("");
     if (inputRef.current) inputRef.current.style.height = "auto";
 
@@ -367,6 +372,7 @@ const ChatPanel = forwardRef<
           history,
           user,
           files: filesToSend,
+          dictated,
         }),
       });
       if (res.status === 401) {

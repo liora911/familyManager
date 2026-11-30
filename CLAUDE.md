@@ -279,6 +279,6 @@ vercel.json             # Cron config
 ## Important Notes
 - No ORMs. Raw SQL via Neon serverless driver tagged templates.
 - No message history / conversation persistence. Each request is stateless.
-- No message_log table. Keep it lean.
+- No message_log table. Keep it lean. The one exception is `chat_usage` (`lib/usage.ts`): token counts per chat message, never the text, shown on `/health` with an estimated cost.
 - Hebrew everywhere in UI and Claude responses.
 - Mobile-first — Tuti will likely use this from her phone browser too.
