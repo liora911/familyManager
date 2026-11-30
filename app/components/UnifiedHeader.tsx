@@ -290,7 +290,7 @@ export default function UnifiedHeader({
                     onClick={close(card.onClick)}
                     aria-current={card.current ? "page" : undefined}
                     className={`flex flex-col items-center justify-center gap-2 min-h-24 rounded-2xl border p-3 text-center transition-colors
-                      ${card.current
+                      ${card.current || card.on
                         ? "border-blue-500 bg-badge-blue-bg text-link"
                         : card.danger
                           ? "border-border bg-surface text-red-500 hover:bg-hover"
