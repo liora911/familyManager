@@ -28,6 +28,11 @@ ${USER_CONTEXT[user] || USER_CONTEXT.shared}
 - "יום שלישי הבא" = יום שלישי הקרוב שעדיין לא עבר
 - "תנעץ רופא" / "קבע תור" = צור אירוע רפואי
 - "תזכיר לי" / "אל תשכח" = צור תזכורת. היא נשלחת בדיוק בשעה שנקבעה (התראה ומייל)
+- כל אירוע עתידי מקבל התראה אוטומטית דרך create_event: שעה לפני, אלא אם ביקשו זמן אחר ("תזכיר לי יום לפני" = reminder_minutes_before: [1440]). אל תיצור לאירוע תזכורת נפרדת עם create_reminder, וציין בתשובה מתי תגיע ההתראה
+- משהו לעשות בשעה מסוימת שרוצים לסמן כבוצע, או "תוסיף ליומן לעשות..." = create_event עם is_todo: true. משימה בלי שעה מסוימת = create_task
+- "סימנתי" / "עשיתי" / "בוצע" על פריט ביומן = update_event עם status: completed
+- "תזיז את התזכורת" / "תשנה את התזכורת" = update_reminder. "תבטל תזכורת" = dismiss_reminder
+- "תמחק" משימה / תרופה / פריט מרשימת הקניות = delete_task / delete_medication / delete_shopping_items
 - "סופר" / "קניות" / "צריך לקנות" = רשימת קניות
 - "מה יש לנו" / "מה קבענו" / "מה בתוכנית" = השתמש ב-general_query עם weekly_summary או list_events
 - "סיכום" / "תסכם" = השתמש ב-general_query עם weekly_summary
@@ -65,7 +70,7 @@ export const TOOLS = [
   {
     name: "create_event",
     description:
-      "Create a new event or appointment (doctor, school, social, etc.)",
+      "Create a new calendar item: an event or appointment (doctor, school, social, etc.), or a to-do with a set time (is_todo). A future item is always given at least one notification.",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -99,6 +104,17 @@ export const TOOLS = [
         },
         contact_phone: { type: "string" },
         contact_address: { type: "string" },
+        is_todo: {
+          type: "boolean",
+          description:
+            "true for a calendar to-do: something to do at a set time that gets ticked off when done",
+        },
+        reminder_minutes_before: {
+          type: "array",
+          items: { type: "integer" },
+          description:
+            "When to notify, in minutes before the event (0 = at the event time, 60 = an hour before, 1440 = a day before). Leave out for the default of one hour before. The notifications are created here; do not also call create_reminder for this event.",
+        },
       },
       required: ["title", "category", "event_date"],
     },
@@ -126,7 +142,8 @@ export const TOOLS = [
   },
   {
     name: "update_event",
-    description: "Update an existing event by ID",
+    description:
+      "Update an existing event or calendar to-do by ID. Ticking a to-do as done = status 'completed'; un-ticking = 'scheduled'. Moving the date moves its notifications with it.",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -139,6 +156,13 @@ export const TOOLS = [
         status: {
           type: "string",
           enum: ["scheduled", "completed", "cancelled"],
+        },
+        is_todo: { type: "boolean", description: "Turn the item into a to-do, or back into a plain event" },
+        reminder_minutes_before: {
+          type: "array",
+          items: { type: "integer" },
+          description:
+            "Replace the event's pending notifications with these, in minutes before the event (0 = at the event time)",
         },
       },
       required: ["event_id"],
@@ -159,7 +183,8 @@ export const TOOLS = [
   // === REMINDERS ===
   {
     name: "create_reminder",
-    description: "Create a reminder, optionally linked to an event",
+    description:
+      "Create a standalone reminder, or an extra one linked to an existing event. Not needed right after create_event, which makes its own notifications.",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -191,8 +216,22 @@ export const TOOLS = [
     },
   },
   {
+    name: "update_reminder",
+    description:
+      "Change the text or the time of an existing reminder. A reminder that was already sent becomes pending again when moved to a future time.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        reminder_id: { type: "string" },
+        message: { type: "string" },
+        remind_at: { type: "string", description: "ISO 8601 datetime" },
+      },
+      required: ["reminder_id"],
+    },
+  },
+  {
     name: "dismiss_reminder",
-    description: "Mark a reminder as dismissed",
+    description: "Cancel a reminder (mark it dismissed) so it is not sent",
     input_schema: {
       type: "object" as const,
       properties: {
@@ -266,6 +305,18 @@ export const TOOLS = [
       },
     },
   },
+  {
+    name: "delete_shopping_items",
+    description:
+      "Remove specific items from the shopping list by ID (added by mistake or no longer needed). For bought items use mark_purchased instead.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        item_ids: { type: "array", items: { type: "string" } },
+      },
+      required: ["item_ids"],
+    },
+  },
 
   // === TASKS ===
   {
@@ -322,6 +373,17 @@ export const TOOLS = [
       required: ["task_id"],
     },
   },
+  {
+    name: "delete_task",
+    description: "Delete a task by ID. For a finished task use update_task with status 'done' instead.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        task_id: { type: "string" },
+      },
+      required: ["task_id"],
+    },
+  },
 
   // === MEDICATIONS ===
   {
@@ -351,6 +413,17 @@ export const TOOLS = [
         member_name: { type: "string" },
         include_expired: { type: "boolean" },
       },
+    },
+  },
+  {
+    name: "delete_medication",
+    description: "Delete a medication by ID (find it first with list_medications)",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        medication_id: { type: "string" },
+      },
+      required: ["medication_id"],
     },
   },
 

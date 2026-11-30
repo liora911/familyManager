@@ -2,6 +2,9 @@ import { sql } from "@/lib/db";
 import { isWallTime, withIsraelOffset } from "@/lib/time";
 import { scheduleReminder } from "@/lib/scheduler";
 import { decryptValue, encryptValue } from "@/lib/key-vault";
+import {
+  ensureEventColumns, insertEventReminders, planChatReminders, syncRemindersToStatus,
+} from "@/lib/event-reminders";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function executeTool(name: string, rawInput: Record<string, any>): Promise<any> {
@@ -44,15 +47,21 @@ export async function executeTool(name: string, rawInput: Record<string, any>): 
         }
       }
 
+      await ensureEventColumns();
       const [event] = await sql`
         INSERT INTO events (title, description, category, event_date, end_date, location,
-                           related_member_id, contact_id, status)
+                           related_member_id, contact_id, status, is_todo)
         VALUES (${input.title}, ${input.description || null}, ${input.category},
                 ${input.event_date}, ${input.end_date || null}, ${input.location || null},
-                ${memberId}, ${contactId}, 'scheduled')
+                ${memberId}, ${contactId}, 'scheduled', ${input.is_todo === true})
         RETURNING *
       `;
-      return { success: true, event };
+      // Like the calendar page: an item still ahead always gets a notification
+      const notifications = await insertEventReminders(
+        event.id,
+        planChatReminders(new Date(event.event_date), input.reminder_minutes_before)
+      );
+      return { success: true, event, notifications };
     }
 
     case "list_events": {
@@ -100,6 +109,10 @@ export async function executeTool(name: string, rawInput: Record<string, any>): 
 
     case "update_event": {
       const { event_id, ...fields } = input;
+      await ensureEventColumns();
+      const [before] = await sql`SELECT event_date FROM events WHERE id = ${event_id}`;
+      if (!before) return { success: false, error: "Event not found" };
+
       const [updated] = await sql`
         UPDATE events SET
           title = COALESCE(${fields.title || null}, title),
@@ -107,13 +120,34 @@ export async function executeTool(name: string, rawInput: Record<string, any>): 
           event_date = COALESCE(${fields.event_date || null}::timestamptz, event_date),
           end_date = COALESCE(${fields.end_date || null}::timestamptz, end_date),
           location = COALESCE(${fields.location || null}, location),
-          status = COALESCE(${fields.status || null}, status)
+          status = COALESCE(${fields.status || null}, status),
+          is_todo = COALESCE(${typeof fields.is_todo === "boolean" ? fields.is_todo : null}, is_todo)
         WHERE id = ${event_id}
         RETURNING *
       `;
-      return updated
-        ? { success: true, event: updated }
-        : { success: false, error: "Event not found" };
+
+      // A moved item, or new notification choices: rebuild its pending
+      // notifications so they keep the same distance from the new time.
+      const oldDate = new Date(before.event_date);
+      const newDate = new Date(updated.event_date);
+      const asked = Array.isArray(fields.reminder_minutes_before) && fields.reminder_minutes_before.length > 0;
+      let notifications;
+      if ((asked || oldDate.getTime() !== newDate.getTime()) && updated.status === "scheduled") {
+        const pending = await sql`
+          DELETE FROM reminders
+          WHERE event_id = ${event_id} AND status = 'pending' AND is_recurring IS NOT TRUE
+          RETURNING remind_at
+        `;
+        const offsets = asked
+          ? fields.reminder_minutes_before
+          : pending
+              .map((r) => Math.round((oldDate.getTime() - new Date(r.remind_at).getTime()) / 60_000))
+              .filter((m) => m >= 0);
+        notifications = await insertEventReminders(event_id, planChatReminders(newDate, offsets));
+      }
+      if (fields.status) await syncRemindersToStatus(event_id, updated.status);
+
+      return { success: true, event: updated, ...(notifications ? { notifications } : {}) };
     }
 
     case "delete_event": {
@@ -176,6 +210,24 @@ export async function executeTool(name: string, rawInput: Record<string, any>): 
         : { success: false, error: "Reminder not found" };
     }
 
+    case "update_reminder": {
+      const [r] = await sql`
+        UPDATE reminders SET
+          message = COALESCE(${input.message || null}, message),
+          remind_at = COALESCE(${input.remind_at || null}::timestamptz, remind_at),
+          status = CASE
+            WHEN ${input.remind_at || null}::timestamptz > NOW() THEN 'pending'
+            ELSE status
+          END
+        WHERE id = ${input.reminder_id}
+        RETURNING *
+      `;
+      if (!r) return { success: false, error: "Reminder not found" };
+      // Book delivery at the new time; a booking for the old time finds nothing due
+      if (r.status === "pending") await scheduleReminder(r.id, r.remind_at);
+      return { success: true, reminder: r };
+    }
+
     // ── SHOPPING ──────────────────────────────────────────────────────
 
     case "add_shopping_items": {
@@ -220,6 +272,16 @@ export async function executeTool(name: string, rawInput: Record<string, any>): 
         await sql`UPDATE shopping_items SET is_purchased = true WHERE id = ${id}`;
       }
       return { success: true, count: ids.length };
+    }
+
+    case "delete_shopping_items": {
+      const ids = (input.item_ids as string[]) || [];
+      let count = 0;
+      for (const id of ids) {
+        const [row] = await sql`DELETE FROM shopping_items WHERE id = ${id} RETURNING id`;
+        if (row) count++;
+      }
+      return count > 0 ? { success: true, count } : { success: false, error: "Items not found" };
     }
 
     case "clear_shopping_list": {
@@ -323,6 +385,11 @@ export async function executeTool(name: string, rawInput: Record<string, any>): 
         : { success: false, error: "Task not found" };
     }
 
+    case "delete_task": {
+      const [deleted] = await sql`DELETE FROM tasks WHERE id = ${input.task_id} RETURNING id`;
+      return deleted ? { success: true } : { success: false, error: "Task not found" };
+    }
+
     // ── MEDICATIONS ───────────────────────────────────────────────────
 
     case "add_medication": {
@@ -338,6 +405,13 @@ export async function executeTool(name: string, rawInput: Record<string, any>): 
         RETURNING *
       `;
       return { success: true, medication: med };
+    }
+
+    case "delete_medication": {
+      const [deleted] = await sql`
+        DELETE FROM medications WHERE id = ${input.medication_id} RETURNING id
+      `;
+      return deleted ? { success: true } : { success: false, error: "Medication not found" };
     }
 
     case "list_medications": {

@@ -436,7 +436,7 @@ const ChatPanel = forwardRef<
           {/* Empty state */}
           {messages.length === 0 && !loading && (
             <div className="flex flex-col items-center justify-center mt-4 sm:mt-10 animate-empty-fade">
-              <TodayCard />
+              <TodayCard onSendToChat={fillInput} />
               <h2 className="text-2xl sm:text-3xl font-light text-primary mb-2">
                 שלום, מה נעשה היום?
               </h2>

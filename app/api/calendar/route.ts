@@ -1,7 +1,10 @@
 import { sql } from "@/lib/db";
 import { NextRequest, NextResponse } from "next/server";
-import { scheduleReminder } from "@/lib/scheduler";
 import { APP_TIME_ZONE } from "@/lib/time";
+import {
+  ensureEventColumns, insertEventReminders, israelTime, planOffsets, syncRemindersToStatus,
+  type PlannedReminder,
+} from "@/lib/event-reminders";
 
 // Calendar page API. A calendar item is an `events` row plus one `reminders`
 // row per notification the user chose. Items are either a plain event or a
@@ -10,23 +13,9 @@ import { APP_TIME_ZONE } from "@/lib/time";
 // Every item whose time is still ahead must have at least one notification.
 
 const CATEGORIES = ["personal", "medical", "school", "household", "social", "work"];
-const MAX_OFFSET_MIN = 60 * 24 * 60; // 60 days before
 
 function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status });
-}
-
-let columnsReady: Promise<unknown> | null = null;
-
-/** events.is_todo is added on first use */
-function ensureColumns(): Promise<unknown> {
-  columnsReady ??= sql`
-    ALTER TABLE events ADD COLUMN IF NOT EXISTS is_todo BOOLEAN DEFAULT FALSE
-  `.catch((e) => {
-    columnsReady = null;
-    throw e;
-  });
-  return columnsReady;
 }
 
 async function resolveMember(name: unknown): Promise<string | null> {
@@ -35,29 +24,6 @@ async function resolveMember(name: unknown): Promise<string | null> {
     SELECT id FROM family_members WHERE name = ${name} OR nickname = ${name} LIMIT 1
   `;
   return m?.id || null;
-}
-
-function israelTime(date: Date): string {
-  return date.toLocaleTimeString("he-IL", {
-    timeZone: APP_TIME_ZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-}
-
-/** Notification text for "N minutes before"; the cron adds the item title after it */
-function offsetMessage(minutes: number, eventDate: Date): string {
-  if (minutes === 0) return "עכשיו";
-  if (minutes < 60) return `בעוד ${minutes} דקות`;
-  if (minutes === 60) return "בעוד שעה";
-  if (minutes === 120) return "בעוד שעתיים";
-  if (minutes < 1440) return `בעוד ${Math.round(minutes / 60)} שעות`;
-  const time = israelTime(eventDate);
-  if (minutes === 1440) return `מחר ב-${time}`;
-  if (minutes === 2880) return `בעוד יומיים ב-${time}`;
-  if (minutes === 10080) return `בעוד שבוע ב-${time}`;
-  return `בעוד ${Math.round(minutes / 1440)} ימים ב-${time}`;
 }
 
 function customMessage(eventDate: Date): string {
@@ -70,25 +36,12 @@ function customMessage(eventDate: Date): string {
   return `${day} ב-${israelTime(eventDate)}`;
 }
 
-interface PlannedReminder {
-  remindAt: Date;
-  message: string;
-}
-
 /** Turns the chosen notifications into reminder rows, dropping any already in the past */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function planReminders(eventDate: Date, body: any): PlannedReminder[] {
   const cutoff = Date.now() - 60_000;
-  const planned = new Map<number, PlannedReminder>();
+  const planned = planOffsets(eventDate, Array.isArray(body.reminder_offsets) ? body.reminder_offsets : []);
 
-  const offsets: unknown[] = Array.isArray(body.reminder_offsets) ? body.reminder_offsets : [];
-  for (const raw of offsets) {
-    const minutes = Number(raw);
-    if (!Number.isInteger(minutes) || minutes < 0 || minutes > MAX_OFFSET_MIN) continue;
-    const remindAt = new Date(eventDate.getTime() - minutes * 60_000);
-    if (remindAt.getTime() < cutoff) continue;
-    planned.set(remindAt.getTime(), { remindAt, message: offsetMessage(minutes, eventDate) });
-  }
 
   if (body.reminder_custom_at) {
     const remindAt = new Date(body.reminder_custom_at);
@@ -98,17 +51,6 @@ function planReminders(eventDate: Date, body: any): PlannedReminder[] {
   }
 
   return [...planned.values()].sort((a, b) => a.remindAt.getTime() - b.remindAt.getTime());
-}
-
-async function insertReminders(eventId: string, planned: PlannedReminder[]) {
-  for (const p of planned) {
-    const [row] = await sql`
-      INSERT INTO reminders (message, remind_at, event_id)
-      VALUES (${p.message}, ${p.remindAt.toISOString()}, ${eventId})
-      RETURNING id, remind_at
-    `;
-    if (row) await scheduleReminder(row.id, row.remind_at);
-  }
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -131,7 +73,7 @@ const NEEDS_NOTIFICATION = "צריך לבחור לפחות התראה אחת ש�
 // ── GET: items in a date range, each with its notifications ─────────
 export async function GET(req: NextRequest) {
   try {
-    await ensureColumns();
+    await ensureEventColumns();
     const params = req.nextUrl.searchParams;
     const from = new Date(params.get("from") || Date.now() - 45 * 86_400_000);
     const to = new Date(params.get("to") || Date.now() + 45 * 86_400_000);
@@ -177,7 +119,7 @@ export async function GET(req: NextRequest) {
 // ── POST: create an item with its notifications ─────────────────────
 export async function POST(req: NextRequest) {
   try {
-    await ensureColumns();
+    await ensureEventColumns();
     const body = await req.json();
     const item = readItem(body);
     if (!item.valid) return json({ error: "חסרים כותרת או תאריך" }, 400);
@@ -194,7 +136,7 @@ export async function POST(req: NextRequest) {
               ${item.location}, ${memberId}, ${item.isTodo})
       RETURNING id
     `;
-    await insertReminders(row.id, planned);
+    await insertEventReminders(row.id, planned);
     return json({ success: true, id: row.id });
   } catch (err) {
     console.error("Calendar POST:", err);
@@ -205,7 +147,7 @@ export async function POST(req: NextRequest) {
 // ── PUT: update an item and replace its pending notifications ───────
 export async function PUT(req: NextRequest) {
   try {
-    await ensureColumns();
+    await ensureEventColumns();
     const body = await req.json();
     if (!body.id) return json({ error: "Missing id" }, 400);
     const item = readItem(body);
@@ -236,7 +178,7 @@ export async function PUT(req: NextRequest) {
       DELETE FROM reminders
       WHERE event_id = ${body.id} AND status = 'pending' AND is_recurring IS NOT TRUE
     `;
-    await insertReminders(row.id, planned);
+    await insertEventReminders(row.id, planned);
     return json({ success: true, id: row.id });
   } catch (err) {
     console.error("Calendar PUT:", err);
@@ -257,17 +199,7 @@ export async function PATCH(req: NextRequest) {
     `;
     if (!row) return json({ error: "Not found" }, 404);
 
-    if (done) {
-      // A finished item should not notify any more
-      await sql`UPDATE reminders SET status = 'dismissed' WHERE event_id = ${id} AND status = 'pending'`;
-    } else {
-      const restored = await sql`
-        UPDATE reminders SET status = 'pending'
-        WHERE event_id = ${id} AND status = 'dismissed' AND remind_at > NOW()
-        RETURNING id, remind_at
-      `;
-      for (const r of restored) await scheduleReminder(r.id, r.remind_at);
-    }
+    await syncRemindersToStatus(id, done ? "completed" : "scheduled");
     return json({ success: true });
   } catch (err) {
     console.error("Calendar PATCH:", err);

@@ -174,6 +174,8 @@ Define these as Anthropic tool_use tools on every request:
 16. **list_medications** — member_name?, include_expired?
 17. **general_query** — query_type (weekly_summary|daily_summary|search), search_term?, date?
 
+Later additions: `update_reminder`, `delete_shopping_items`, `delete_task`, `delete_medication`. `create_event` and `update_event` also take `is_todo` and `reminder_minutes_before`; a future event made in the chat always gets a notification (one hour before by default), through `lib/event-reminders.ts`, which the calendar API shares.
+
 ## Tool Executor
 Each tool maps to a server-side function that runs SQL against Neon. Key patterns:
 - Resolve `member_name` → UUID via family_members lookup (match on name OR nickname)
