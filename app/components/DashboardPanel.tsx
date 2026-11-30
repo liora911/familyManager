@@ -386,29 +386,44 @@ export default function DashboardPanel({
       {/* Tabs */}
       {/* All tabs show at once, three per row, so none hides behind a sideways scroll */}
       <div className="bg-card border-b border-border p-2 flex-shrink-0">
-        <div className="grid grid-cols-3 gap-1.5" role="tablist">
+        <div className="grid grid-cols-3 gap-2" role="tablist">
           {tabs.map((tab) => {
             const count = tabCount(tab.key);
             const isActive = activeTab === tab.key;
+            const accent = ACCENT[tab.accent];
             return (
               <button
                 key={tab.key}
                 role="tab"
                 aria-selected={isActive}
-                aria-label={tab.label}
+                aria-label={count > 0 ? `${tab.label}, ${count}` : tab.label}
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center justify-center gap-1 min-w-0 px-2 py-2.5 text-xs font-medium rounded-xl border transition-colors ${
+                className={`relative flex flex-col items-center gap-1.5 min-w-0 px-2 pt-3 pb-2.5 rounded-2xl border-2 transition-colors ${
                   isActive
-                    ? `${ACCENT[tab.accent].ring} ${ACCENT[tab.accent].soft} ${ACCENT[tab.accent].text}`
-                    : "border-border bg-surface text-secondary hover:text-primary hover:bg-hover"
+                    ? `${accent.ring} ${accent.soft}`
+                    : "border-transparent bg-surface hover:bg-hover"
                 }`}
               >
-                <Icon name={tab.icon} className={`w-4 h-4 ${isActive ? "" : ACCENT[tab.accent].text}`} />
-                <span className="truncate">{tab.label}</span>
+                {/* Icon tile: tinted when idle, solid colour on the open tab */}
+                <span
+                  className={`flex items-center justify-center w-11 h-11 rounded-xl transition-colors ${
+                    isActive ? `${accent.dot} text-white shadow-sm` : `${accent.soft} ${accent.text}`
+                  }`}
+                >
+                  <Icon name={tab.icon} className="w-6 h-6" />
+                </span>
+                <span
+                  className={`max-w-full truncate text-xs ${
+                    isActive ? `font-semibold ${accent.text}` : "font-medium text-secondary"
+                  }`}
+                >
+                  {tab.label}
+                </span>
                 {count > 0 && (
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                      isActive ? "bg-card/60" : "bg-tag text-secondary"
+                    aria-hidden="true"
+                    className={`absolute top-1.5 end-1.5 min-w-5 h-5 px-1 flex items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${
+                      isActive ? `${accent.dot} text-white` : "bg-tag text-secondary"
                     }`}
                   >
                     {count}
