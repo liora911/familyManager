@@ -784,15 +784,21 @@ export default function DashboardPanel({
                             },
                           })
                         }
-                        onDelete={() => handleDelete("reminders", r.id, r.message)}
+                        onDelete={() => handleDelete("reminders", r.id, r.event_title || r.message)}
                       >
-                        <p className="font-medium text-sm">{r.message}</p>
+                        {/* A notification that belongs to an event is named after the event;
+                            its own text ("בעוד שעה") only makes sense when it arrives */}
+                        <p className="font-medium text-sm">{r.event_title || r.message}</p>
+                        {r.event_title && (
+                          <p className="text-xs text-secondary mt-0.5">
+                            התראה על אירוע. בהודעה ייכתב: ״{r.message}״
+                          </p>
+                        )}
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           {late && <OverdueTag />}
                           <span className={`text-xs px-2 py-0.5 rounded-full ${late ? "bg-badge-red-bg text-badge-red-text" : "bg-tag text-secondary"}`}>
-                            🔔 {formatDate(r.remind_at)}
+                            🔔 {r.event_title ? "תישלח ב: " : ""}{formatDate(r.remind_at)}
                           </span>
-                          {r.event_title && <Tag>📅 {r.event_title}</Tag>}
                           {r.is_recurring && (
                             <Tag>🔄 {(r.recurrence_rule && recurrenceLabels[r.recurrence_rule]) || "חוזר"}</Tag>
                           )}
