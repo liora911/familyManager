@@ -196,6 +196,9 @@ Each tool maps to a server-side function that runs SQL against Neon. Key pattern
 - Mark the reminder 'sent' only if at least one channel delivered
 - For recurring reminders: calculate next remind_at based on recurrence_rule, insert new reminder
 
+### Backups
+- `lib/backup.ts` exports every table (found from the database itself) as one JSON file. The cron route emails it once a week (`runWeeklyBackupIfDue`, claimed in `backup_log` so overlapping runs send one); `GET /api/backup` downloads it; `/health` shows the status. Saved keys stay encrypted in the file. There is no restore script yet.
+
 ### vercel.json
 ```json
 {
@@ -248,6 +251,7 @@ APP_PIN=...
 APP_SECRET=... (32+ random characters; signs sessions and encrypts saved keys — never change it once keys are saved)
 RESEND_API_KEY=re_...
 REMINDER_EMAIL=liora532@gmail.com
+BACKUP_EMAIL=... (optional; where the weekly backup goes, defaults to REMINDER_EMAIL)
 CRON_SECRET=... (to secure the cron endpoint)
 VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY=... (web push)
 BLOB_READ_WRITE_TOKEN=... (Vercel Blob uploads)

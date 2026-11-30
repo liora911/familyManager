@@ -4,6 +4,7 @@ import webpush from "web-push";
 import { isWhatsAppConfigured, sendWhatsAppTemplate } from "@/lib/whatsapp";
 import { scheduleReminder, scheduleRunIn, scheduleUpcomingReminders } from "@/lib/scheduler";
 import { addIsraelTime } from "@/lib/time";
+import { runWeeklyBackupIfDue } from "@/lib/backup";
 
 // Called by Vercel Cron once a day (safety net) and by Upstash QStash at each
 // reminder's exact time (see lib/scheduler.ts). Safe to run concurrently.
@@ -201,7 +202,13 @@ async function runCron(req: Request) {
     // Book exact-time runs for anything new, edited, or now within QStash's window
     const booked = await scheduleUpcomingReminders();
 
-    return Response.json({ sent: sentCount, due: dueReminders.length, booked, whatsapp });
+    // Weekly backup email; on most runs this is one quick check that finds nothing to do
+    const backup = await runWeeklyBackupIfDue().catch((e) => {
+      console.error("Backup error:", e);
+      return "failed" as const;
+    });
+
+    return Response.json({ sent: sentCount, due: dueReminders.length, booked, whatsapp, backup });
   } catch (error) {
     console.error("Cron error:", error);
     return Response.json(

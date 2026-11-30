@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { CHAT_MODEL, TOOLS } from "@/lib/claude/config";
 import { APP_TIME_ZONE } from "@/lib/time";
 import { loadUsageReport, modelPrice, type UsagePeriod } from "@/lib/usage";
+import { backupEmail, formatSize, loadBackupStatus } from "@/lib/backup";
 import vercelConfig from "@/vercel.json";
 import pkg from "@/package.json";
 
@@ -38,6 +39,7 @@ const ENV_GROUPS: { title: string; vars: { name: string; note: string; optional?
     vars: [
       { name: "RESEND_API_KEY", note: "שליחת מיילים (Resend)" },
       { name: "REMINDER_EMAIL", note: "לאן נשלחים המיילים" },
+      { name: "BACKUP_EMAIL", note: "לאן נשלח הגיבוי השבועי. בלי זה: לכתובת של התזכורות", optional: true },
       { name: "VAPID_PUBLIC_KEY", note: "התראות דחיפה" },
       { name: "VAPID_PRIVATE_KEY", note: "התראות דחיפה" },
       { name: "QSTASH_TOKEN", note: "התראה בדקה המדויקת (Upstash QStash)" },
@@ -218,6 +220,11 @@ export default async function HealthPage() {
   const db = await loadDb();
   const usage = await loadUsageReport().catch(() => null);
   const price = modelPrice(CHAT_MODEL);
+  const backup = await loadBackupStatus().catch(() => null);
+  const backupTo = backupEmail();
+  // Stale once the weekly email is more than a day late (only after it has run at least once)
+  const backupStale =
+    !!backup?.lastEmailAt && Date.now() - new Date(backup.lastEmailAt).getTime() > 8 * 86_400_000;
   const env = process.env;
   const commit = env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
   const repo =
@@ -269,6 +276,56 @@ export default async function HealthPage() {
           <Row label="ספק">Anthropic API</Row>
           <Row label="כלים למודל">{TOOLS.length}</Row>
           <Row label="נתיב">POST /api/chat</Row>
+        </Card>
+
+        <Card title="גיבוי">
+          {!backup ? (
+            <Row label="מצב">לא ניתן לטעון את נתוני הגיבוי</Row>
+          ) : (
+            <>
+              <Row label="גיבוי אחרון במייל">
+                {backup.lastEmailAt ? (
+                  <>
+                    {formatWhen(backup.lastEmailAt)}
+                    {backup.lastEmailBytes != null && (
+                      <>
+                        {" "}
+                        (<Num>{formatSize(backup.lastEmailBytes)}</Num>)
+                      </>
+                    )}
+                  </>
+                ) : (
+                  "עוד לא נשלח. הראשון יישלח בריצה היומית הקרובה."
+                )}
+              </Row>
+              <Row label="נשלח אל">
+                {backupTo && has("RESEND_API_KEY") ? <Num>{backupTo}</Num> : "לא מוגדר (חסר RESEND_API_KEY או כתובת מייל)"}
+              </Row>
+              <Row label="תדירות">פעם בשבוע, אוטומטית</Row>
+              <Row label="הורדה ידנית אחרונה">{backup.lastDownloadAt ? formatWhen(backup.lastDownloadAt) : "אף פעם"}</Row>
+              {backup.lastError && (
+                <p className="text-sm text-red-500 py-2">
+                  הניסיון האחרון נכשל ({formatWhen(backup.lastErrorAt)}): <Num>{backup.lastError}</Num>
+                </p>
+              )}
+              {backupStale && (
+                <p className="text-sm text-red-500 py-2">לא נשלח גיבוי כבר יותר מ-8 ימים. כדאי להוריד אחד עכשיו.</p>
+              )}
+            </>
+          )}
+          <div className="pt-3">
+            <a
+              href="/api/backup"
+              download
+              className="inline-block bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2.5 rounded-full transition-colors"
+            >
+              הורדת גיבוי עכשיו
+            </a>
+          </div>
+          <p className="text-xs text-muted pt-2">
+            הקובץ מכיל את כל המידע מהאפליקציה. סיסמאות ומפתחות שמורים נשארים מוצפנים בתוכו, ולכן שחזור שלהם דורש את
+            אותו APP_SECRET. כדאי לשמור את הקובץ במקום פרטי.
+          </p>
         </Card>
 
         <Card title="שימוש במודל (צ׳אט)">
